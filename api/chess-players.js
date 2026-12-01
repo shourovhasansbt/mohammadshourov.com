@@ -11,28 +11,69 @@ const { handlePreflight, readJsonBody, isAdminAuthorized } = require('../lib/che
 
 const MAX_ADD_PER_REQUEST = 30;
 
-function computeSummary(players) {
-  let syncedTodayCount = 0;
-  let topRapid = null;
+function summarizeFormat(players, ratingField, deltaField) {
+  let ratedCount = 0;
+  let leader = null;
   let topGainer = null;
+  let topLoser = null;
 
   for (const p of players) {
-    if (p.syncedToday) syncedTodayCount += 1;
-    if (p.rapidRating !== null && (!topRapid || p.rapidRating > topRapid.rapidRating)) {
-      topRapid = { username: p.username, displayName: p.displayName, rapidRating: p.rapidRating };
+    const rating = p[ratingField];
+    const delta = p[deltaField];
+
+    if (typeof rating === 'number') {
+      ratedCount += 1;
+      if (
+        !leader ||
+        rating > leader.rating ||
+        (rating === leader.rating && p.username < leader.username)
+      ) {
+        leader = { username: p.username, displayName: p.displayName, rating };
+      }
     }
-    const deltas = [p.rapidDelta, p.blitzDelta, p.bulletDelta].filter((d) => typeof d === 'number');
-    const bestPlayerDelta = deltas.length ? Math.max(...deltas) : null;
-    if (bestPlayerDelta !== null && bestPlayerDelta > 0 && (!topGainer || bestPlayerDelta > topGainer.delta)) {
-      topGainer = { username: p.username, displayName: p.displayName, delta: bestPlayerDelta };
+
+    if (typeof delta === 'number' && delta > 0) {
+      if (
+        !topGainer ||
+        delta > topGainer.delta ||
+        (delta === topGainer.delta && (rating ?? -1) > (topGainer.rating ?? -1))
+      ) {
+        topGainer = { username: p.username, displayName: p.displayName, rating, delta };
+      }
+    }
+
+    if (typeof delta === 'number' && delta < 0) {
+      if (
+        !topLoser ||
+        delta < topLoser.delta ||
+        (delta === topLoser.delta && (rating ?? -1) > (topLoser.rating ?? -1))
+      ) {
+        topLoser = { username: p.username, displayName: p.displayName, rating, delta };
+      }
     }
   }
+
+  return { ratedCount, leader, topGainer, topLoser };
+}
+
+function computeSummary(players, activeDate) {
+  let syncedTodayCount = 0;
+  for (const p of players) {
+    if (p.syncedToday) syncedTodayCount += 1;
+  }
+
+  const rapid = summarizeFormat(players, 'rapidRating', 'rapidDelta');
+  const blitz = summarizeFormat(players, 'blitzRating', 'blitzDelta');
+  const bullet = summarizeFormat(players, 'bulletRating', 'bulletDelta');
 
   return {
     totalPlayers: players.length,
     syncedTodayCount,
-    topRapid,
-    topGainer,
+    activeDate,
+    topRapid: rapid.leader
+      ? { username: rapid.leader.username, displayName: rapid.leader.displayName, rapidRating: rapid.leader.rating }
+      : null,
+    formats: { rapid, blitz, bullet },
   };
 }
 
@@ -48,11 +89,12 @@ async function handleGet(req, res) {
     return res.status(200).json({ ok: true, ...data });
   }
 
-  const { todayDhaka, players, lastSync } = await listPlayersWithStats();
+  const { todayDhaka, activeDate, players, lastSync } = await listPlayersWithStats();
   return res.status(200).json({
     ok: true,
     todayDhaka,
-    summary: computeSummary(players),
+    activeDate,
+    summary: computeSummary(players, activeDate),
     lastSync,
     players,
   });

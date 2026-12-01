@@ -14,11 +14,13 @@
   const state = {
     players: [],
     todayDhaka: null,
+    activeDate: null,
     lastSync: null,
     summary: null,
     search: '',
-    sortKey: 'rapidRating',
-    sortDir: 'desc',
+    moverFilter: 'all',
+    sortKey: 'rapidRank',
+    sortDir: 'asc',
     adminPasscode: localStorage.getItem(STORAGE_PASSCODE_KEY) || '',
     busy: false,
     pendingAfterUnlock: null,
@@ -34,8 +36,20 @@
     statTotalPlayers: document.getElementById('statTotalPlayers'),
     todayDateLabel: document.getElementById('todayDateLabel'),
     statSyncedToday: document.getElementById('statSyncedToday'),
-    statTopRapid: document.getElementById('statTopRapid'),
-    statTopGainer: document.getElementById('statTopGainer'),
+    statActiveDate: document.getElementById('statActiveDate'),
+    statRatedCounts: document.getElementById('statRatedCounts'),
+    rapidRatedHint: document.getElementById('rapidRatedHint'),
+    blitzRatedHint: document.getElementById('blitzRatedHint'),
+    bulletRatedHint: document.getElementById('bulletRatedHint'),
+    rapidLeaderBtn: document.getElementById('rapidLeaderBtn'),
+    rapidGainerBtn: document.getElementById('rapidGainerBtn'),
+    rapidLoserBtn: document.getElementById('rapidLoserBtn'),
+    blitzLeaderBtn: document.getElementById('blitzLeaderBtn'),
+    blitzGainerBtn: document.getElementById('blitzGainerBtn'),
+    blitzLoserBtn: document.getElementById('blitzLoserBtn'),
+    bulletLeaderBtn: document.getElementById('bulletLeaderBtn'),
+    bulletGainerBtn: document.getElementById('bulletGainerBtn'),
+    bulletLoserBtn: document.getElementById('bulletLoserBtn'),
     searchInput: document.getElementById('searchInput'),
     refreshViewBtn: document.getElementById('refreshViewBtn'),
     exportCsvBtn: document.getElementById('exportCsvBtn'),
@@ -118,6 +132,23 @@
     }).format(d);
   }
 
+  function formatRankHtml(rank, rankDelta, refDate) {
+    if (rank === null || rank === undefined) {
+      return '<span class="rating-empty">—</span>';
+    }
+    const topClass = rank <= 3 ? ' rank-top' : '';
+    let deltaHtml = '';
+    if (typeof rankDelta === 'number' && rankDelta !== 0) {
+      const tip = refDate ? ` vs ${escapeHtml(refDate)}` : '';
+      if (rankDelta > 0) {
+        deltaHtml = `<span class="rank-delta rank-up" title="Climbed ${rankDelta} spot(s)${tip}">▲${rankDelta}</span>`;
+      } else {
+        deltaHtml = `<span class="rank-delta rank-down" title="Dropped ${Math.abs(rankDelta)} spot(s)${tip}">▼${Math.abs(rankDelta)}</span>`;
+      }
+    }
+    return `<span class="rank-wrap"><span class="rank-num${topClass}">#${rank}</span>${deltaHtml}</span>`;
+  }
+
   function formatDeltaHtml(delta, refDate) {
     if (delta === null || delta === undefined) {
       return '<span class="delta-badge delta-flat">—</span>';
@@ -129,10 +160,10 @@
           ? `Change vs ${escapeHtml(refDate)}`
           : '';
     if (delta > 0) {
-      return `<span class="delta-badge delta-up" title="${titleAttr}">▲ +${delta}</span>`;
+      return `<span class="delta-badge delta-up" title="${titleAttr}">+${delta}</span>`;
     }
     if (delta < 0) {
-      return `<span class="delta-badge delta-down" title="${titleAttr}">▼ ${delta}</span>`;
+      return `<span class="delta-badge delta-down" title="${titleAttr}">${delta}</span>`;
     }
     return `<span class="delta-badge delta-flat" title="${titleAttr}">0</span>`;
   }
@@ -217,15 +248,35 @@
     state.pendingAfterUnlock = null;
   }
 
+  function maxPositiveDelta(p) {
+    const vals = [p.rapidDelta, p.blitzDelta, p.bulletDelta].filter((d) => typeof d === 'number' && d > 0);
+    return vals.length ? Math.max(...vals) : -Infinity;
+  }
+
+  function minNegativeDelta(p) {
+    const vals = [p.rapidDelta, p.blitzDelta, p.bulletDelta].filter((d) => typeof d === 'number' && d < 0);
+    return vals.length ? Math.min(...vals) : Infinity;
+  }
+
   function getFilteredAndSortedPlayers() {
     const q = state.search.trim().toLowerCase();
     let rows = state.players;
+
     if (q) {
       rows = rows.filter(
         (p) =>
           p.username.toLowerCase().includes(q) ||
           (p.displayName && p.displayName.toLowerCase().includes(q))
       );
+    }
+
+    if (state.moverFilter === 'gainers') {
+      rows = rows.filter((p) => maxPositiveDelta(p) > 0);
+      return [...rows].sort((a, b) => maxPositiveDelta(b) - maxPositiveDelta(a));
+    }
+    if (state.moverFilter === 'losers') {
+      rows = rows.filter((p) => minNegativeDelta(p) < 0);
+      return [...rows].sort((a, b) => minNegativeDelta(a) - minNegativeDelta(b));
     }
 
     const key = state.sortKey;
@@ -238,16 +289,26 @@
         return va.localeCompare(vb) * dir;
       }
       if (key === 'lastSyncedAt') {
-        const ta = a.lastSyncedAt ? new Date(a.lastSyncedAt).getTime() : -1;
-        const tb = b.lastSyncedAt ? new Date(b.lastSyncedAt).getTime() : -1;
+        const ta = a.lastSyncedAt ? new Date(a.lastSyncedAt).getTime() : null;
+        const tb = b.lastSyncedAt ? new Date(b.lastSyncedAt).getTime() : null;
+        if (ta === null && tb === null) return 0;
+        if (ta === null) return 1;
+        if (tb === null) return -1;
         return (ta - tb) * dir;
       }
+
       const va = a[key];
       const vb = b[key];
-      const na = va === null || va === undefined ? -Infinity : Number(va);
-      const nb = vb === null || vb === undefined ? -Infinity : Number(vb);
+      const na = va === null || va === undefined ? null : Number(va);
+      const nb = vb === null || vb === undefined ? null : Number(vb);
+      if (na === null && nb === null) {
+        return (a.rapidRank ?? 999999) - (b.rapidRank ?? 999999) || a.username.localeCompare(b.username);
+      }
+      // Keep unrated / null rows at the bottom regardless of asc/desc direction
+      if (na === null) return 1;
+      if (nb === null) return -1;
       if (na === nb) {
-        return a.username.localeCompare(b.username);
+        return (a.rapidRank ?? 999999) - (b.rapidRank ?? 999999) || a.username.localeCompare(b.username);
       }
       return (na - nb) * dir;
     });
@@ -257,7 +318,7 @@
     const ths = els.ratingTable.querySelectorAll('thead th.sortable');
     ths.forEach((th) => {
       const ind = th.querySelector('.sort-ind');
-      if (th.dataset.sort === state.sortKey) {
+      if (state.moverFilter === 'all' && th.dataset.sort === state.sortKey) {
         th.classList.add('is-sorted');
         if (ind) ind.textContent = state.sortDir === 'asc' ? '▲' : '▼';
       } else {
@@ -267,17 +328,61 @@
     });
   }
 
+  function setMoverButton(btn, item, mode) {
+    if (!item) {
+      btn.textContent = '—';
+      btn.disabled = true;
+      delete btn.dataset.username;
+      btn.classList.remove('mover-up', 'mover-down');
+      return;
+    }
+    btn.disabled = false;
+    btn.dataset.username = item.username;
+    btn.classList.remove('mover-up', 'mover-down');
+    if (mode === 'leader') {
+      btn.textContent = `${item.displayName} (${item.rating})`;
+    } else if (mode === 'gainer') {
+      btn.textContent = `${item.displayName} (+${item.delta})`;
+      btn.classList.add('mover-up');
+    } else {
+      btn.textContent = `${item.displayName} (${item.delta})`;
+      btn.classList.add('mover-down');
+    }
+    btn.title = `Click to view @${item.username} daily history`;
+  }
+
   function renderSummary() {
-    const s = state.summary || { totalPlayers: 0, syncedTodayCount: 0, topRapid: null, topGainer: null };
+    const emptyFmt = { ratedCount: 0, leader: null, topGainer: null, topLoser: null };
+    const s = state.summary || {
+      totalPlayers: 0,
+      syncedTodayCount: 0,
+      activeDate: null,
+      formats: { rapid: emptyFmt, blitz: emptyFmt, bullet: emptyFmt },
+    };
+    const fmts = s.formats || { rapid: emptyFmt, blitz: emptyFmt, bullet: emptyFmt };
+
     els.statTotalPlayers.textContent = String(s.totalPlayers);
     els.todayDateLabel.textContent = state.todayDhaka || '—';
     els.statSyncedToday.textContent = `${s.syncedTodayCount} / ${s.totalPlayers}`;
-    els.statTopRapid.textContent = s.topRapid
-      ? `${s.topRapid.displayName} (${s.topRapid.rapidRating})`
-      : '—';
-    els.statTopGainer.textContent = s.topGainer
-      ? `${s.topGainer.displayName} (+${s.topGainer.delta})`
-      : '—';
+    els.statActiveDate.textContent = state.activeDate || state.todayDhaka || '—';
+    els.statRatedCounts.textContent =
+      `R ${fmts.rapid.ratedCount} · B ${fmts.blitz.ratedCount} · Bu ${fmts.bullet.ratedCount}`;
+
+    els.rapidRatedHint.textContent = `${fmts.rapid.ratedCount} rated`;
+    els.blitzRatedHint.textContent = `${fmts.blitz.ratedCount} rated`;
+    els.bulletRatedHint.textContent = `${fmts.bullet.ratedCount} rated`;
+
+    setMoverButton(els.rapidLeaderBtn, fmts.rapid.leader, 'leader');
+    setMoverButton(els.rapidGainerBtn, fmts.rapid.topGainer, 'gainer');
+    setMoverButton(els.rapidLoserBtn, fmts.rapid.topLoser, 'loser');
+
+    setMoverButton(els.blitzLeaderBtn, fmts.blitz.leader, 'leader');
+    setMoverButton(els.blitzGainerBtn, fmts.blitz.topGainer, 'gainer');
+    setMoverButton(els.blitzLoserBtn, fmts.blitz.topLoser, 'loser');
+
+    setMoverButton(els.bulletLeaderBtn, fmts.bullet.leader, 'leader');
+    setMoverButton(els.bulletGainerBtn, fmts.bullet.topGainer, 'gainer');
+    setMoverButton(els.bulletLoserBtn, fmts.bullet.topLoser, 'loser');
 
     if (state.lastSync) {
       const modeLabel = state.lastSync.trigger_type === 'cron' ? 'Auto Cron' : 'Manual';
@@ -305,14 +410,14 @@
 
     if (state.players.length === 0) {
       els.ratingTableBody.innerHTML =
-        '<tr><td colspan="10" class="empty-cell">No Chess.com players added yet. Unlock Admin to add players.</td></tr>';
+        '<tr><td colspan="13" class="empty-cell">No Chess.com players added yet. Unlock Admin to add players.</td></tr>';
       els.rowCountFooter.textContent = '0 rows';
       return;
     }
 
     if (rows.length === 0) {
       els.ratingTableBody.innerHTML =
-        '<tr><td colspan="10" class="empty-cell">No players match your search filter.</td></tr>';
+        '<tr><td colspan="13" class="empty-cell">No players match your current filter.</td></tr>';
       els.rowCountFooter.textContent = `0 of ${state.players.length} rows`;
       return;
     }
@@ -355,10 +460,13 @@
                 </div>
               </div>
             </td>
+            <td class="col-rank">${formatRankHtml(p.rapidRank, p.rapidRankDelta, p.deltaRefDate)}</td>
             <td class="col-num">${formatRatingHtml(p.rapidRating)}</td>
             <td class="col-delta">${formatDeltaHtml(p.rapidDelta, p.deltaRefDate)}</td>
+            <td class="col-rank">${formatRankHtml(p.blitzRank, p.blitzRankDelta, p.deltaRefDate)}</td>
             <td class="col-num">${formatRatingHtml(p.blitzRating)}</td>
             <td class="col-delta">${formatDeltaHtml(p.blitzDelta, p.deltaRefDate)}</td>
+            <td class="col-rank">${formatRankHtml(p.bulletRank, p.bulletRankDelta, p.deltaRefDate)}</td>
             <td class="col-num">${formatRatingHtml(p.bulletRating)}</td>
             <td class="col-delta">${formatDeltaHtml(p.bulletDelta, p.deltaRefDate)}</td>
             <td class="col-sync">
@@ -392,6 +500,7 @@
       const data = await apiFetch('/api/chess-players');
       state.players = data.players || [];
       state.todayDhaka = data.todayDhaka || null;
+      state.activeDate = data.activeDate || null;
       state.lastSync = data.lastSync || null;
       state.summary = data.summary || null;
       renderSummary();
@@ -399,7 +508,7 @@
     } catch (err) {
       showStatus(`Failed to load players: ${err.message}`, 'error');
       els.ratingTableBody.innerHTML =
-        `<tr><td colspan="10" class="empty-cell">Error loading data: ${escapeHtml(err.message)}</td></tr>`;
+        `<tr><td colspan="13" class="empty-cell">Error loading data: ${escapeHtml(err.message)}</td></tr>`;
     } finally {
       els.refreshViewBtn.disabled = false;
     }
@@ -490,7 +599,7 @@
       for (let i = 0; i < list.length; i += BATCH) {
         const chunk = list.slice(i, i + BATCH);
         const end = Math.min(i + BATCH, list.length);
-        showStatus(`Syncing ratings from Chess.com (${i + 1}–${end} of ${list.length})…`);
+        showStatus(`Syncing ratings & rankings (${i + 1}–${end} of ${list.length})…`);
         const isLast = end === list.length;
         const res = await apiFetch('/api/chess-sync', {
           method: 'POST',
@@ -504,7 +613,7 @@
       }
 
       showStatus(
-        `Sync complete: ${totalSynced} updated${totalFailed ? `, ${totalFailed} failed` : ''}.`,
+        `Sync complete: ${totalSynced} updated${totalFailed ? `, ${totalFailed} failed` : ''}. Rankings refreshed.`,
         totalFailed && !totalSynced ? 'error' : 'success'
       );
       await loadPlayers({ silent: true });
@@ -536,7 +645,7 @@
         method: 'POST',
         body: JSON.stringify({ action: 'delete', username }),
       });
-      showStatus(`Removed @${username}.`, 'success');
+      showStatus(`Removed @${username}. Rankings updated.`, 'success');
       await loadPlayers({ silent: true });
     } catch (err) {
       showStatus(`Delete failed: ${err.message}`, 'error');
@@ -553,14 +662,20 @@
     els.historyAvatarFallback.textContent = getInitials(username, username);
     state.activeHistory = null;
 
+    const currentRow = state.players.find((x) => x.username === username);
+
     try {
       const data = await apiFetch(`/api/chess-players?username=${encodeURIComponent(username)}`);
       state.activeHistory = data;
       const p = data.player;
       const history = data.history || [];
 
+      const rankSummary = currentRow
+        ? ` · Ranks: R ${currentRow.rapidRank ? '#' + currentRow.rapidRank : '—'} · B ${currentRow.blitzRank ? '#' + currentRow.blitzRank : '—'} · Bu ${currentRow.bulletRank ? '#' + currentRow.bulletRank : '—'}`
+        : '';
+
       els.historyModalTitle.textContent = p.displayName || p.username;
-      els.historySubtitle.textContent = `@${p.username} · ${history.length} daily snapshot${history.length === 1 ? '' : 's'} stored`;
+      els.historySubtitle.textContent = `@${p.username} · ${history.length} daily snapshot${history.length === 1 ? '' : 's'}${rankSummary}`;
 
       const avatarHref = safeHttpUrl(p.avatarUrl);
       if (avatarHref) {
@@ -626,10 +741,16 @@
       '#',
       'Name',
       'Username',
+      'Rapid Rank',
+      'Rapid Rank Change',
       'Rapid',
       'Rapid Daily Delta',
+      'Blitz Rank',
+      'Blitz Rank Change',
       'Blitz',
       'Blitz Daily Delta',
+      'Bullet Rank',
+      'Bullet Rank Change',
       'Bullet',
       'Bullet Daily Delta',
       'Latest Snapshot Date',
@@ -640,10 +761,16 @@
       i + 1,
       p.displayName,
       p.username,
+      p.rapidRank ?? '',
+      p.rapidRankDelta ?? '',
       p.rapidRating ?? '',
       p.rapidDelta ?? '',
+      p.blitzRank ?? '',
+      p.blitzRankDelta ?? '',
       p.blitzRating ?? '',
       p.blitzDelta ?? '',
+      p.bulletRank ?? '',
+      p.bulletRankDelta ?? '',
       p.bulletRating ?? '',
       p.bulletDelta ?? '',
       p.latestSnapshotDate ?? '',
@@ -668,6 +795,14 @@
       formatDhakaTime(h.syncedAt),
     ]);
     downloadCsv(`chess-history-${player.username}.csv`, headers, rows);
+  }
+
+  function setMoverFilter(filter) {
+    state.moverFilter = filter;
+    document.querySelectorAll('.pill-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.filter === filter);
+    });
+    renderTable();
   }
 
   // Event Listeners
@@ -734,6 +869,31 @@
     renderTable();
   });
 
+  document.querySelectorAll('.pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setMoverFilter(btn.dataset.filter || 'all');
+    });
+  });
+
+  document.querySelectorAll('.format-sort-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.moverFilter = 'all';
+      document.querySelectorAll('.pill-btn').forEach((p) => {
+        p.classList.toggle('is-active', p.dataset.filter === 'all');
+      });
+      state.sortKey = btn.dataset.sort || 'rapidRank';
+      state.sortDir = 'asc';
+      renderTable();
+    });
+  });
+
+  els.formatsGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('.mover-link');
+    if (btn && btn.dataset.username) {
+      openPlayerHistory(btn.dataset.username);
+    }
+  });
+
   els.refreshViewBtn.addEventListener('click', () => loadPlayers());
   els.exportCsvBtn.addEventListener('click', exportMainCsv);
   els.statusBannerClose.addEventListener('click', hideStatus);
@@ -773,11 +933,15 @@
   els.ratingTable.querySelectorAll('thead th.sortable').forEach((th) => {
     th.addEventListener('click', () => {
       const key = th.dataset.sort;
+      if (state.moverFilter !== 'all') {
+        setMoverFilter('all');
+      }
       if (state.sortKey === key) {
         state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
       } else {
         state.sortKey = key;
-        state.sortDir = key === 'name' ? 'asc' : 'desc';
+        const ascDefault = key === 'name' || key.endsWith('Rank');
+        state.sortDir = ascDefault ? 'asc' : 'desc';
       }
       renderTable();
     });

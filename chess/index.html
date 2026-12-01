@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chess.com Rating Sheet — Rapid · Blitz · Bullet Tracker</title>
-  <meta name="description" content="Excel-style daily Chess.com rating tracker for Rapid, Blitz, and Bullet ratings with automatic daily sync and per-day rating change history." />
+  <title>Chess.com Rating Sheet — Rapid · Blitz · Bullet Rankings &amp; Tracker</title>
+  <meta name="description" content="Excel-style daily Chess.com rating &amp; ranking tracker for Rapid, Blitz, and Bullet with top gainers, top losers, and per-day history." />
   <link rel="icon" type="image/png" href="https://shourov.top/shourovtop1.png" />
   <link rel="stylesheet" href="./style.css" />
 </head>
@@ -18,7 +18,7 @@
           <span class="brand-icon" aria-hidden="true">♟</span>
           <div>
             <h1>Chess.com Rating Sheet</h1>
-            <p class="subtitle">Rapid · Blitz · Bullet Daily Tracker (Asia/Dhaka)</p>
+            <p class="subtitle">Rapid · Blitz · Bullet Daily Rankings &amp; Tracker (Asia/Dhaka)</p>
           </div>
         </div>
       </div>
@@ -37,24 +37,99 @@
       </div>
     </header>
 
-    <!-- Summary Strip -->
-    <section class="summary-strip" aria-label="Tracker overview">
-      <div class="stat-cell">
+    <!-- Meta Strip -->
+    <section class="meta-strip" aria-label="Tracker overview">
+      <div class="meta-cell">
         <span class="stat-label">Tracked Players</span>
         <strong class="stat-value" id="statTotalPlayers">—</strong>
       </div>
-      <div class="stat-cell">
+      <div class="meta-cell">
         <span class="stat-label">Synced Today (<span id="todayDateLabel">—</span>)</span>
         <strong class="stat-value" id="statSyncedToday">—</strong>
       </div>
-      <div class="stat-cell">
-        <span class="stat-label">Highest Rapid</span>
-        <strong class="stat-value" id="statTopRapid">—</strong>
+      <div class="meta-cell">
+        <span class="stat-label">Active Movers Date</span>
+        <strong class="stat-value" id="statActiveDate">—</strong>
       </div>
-      <div class="stat-cell">
-        <span class="stat-label">Best Daily Gain</span>
-        <strong class="stat-value" id="statTopGainer">—</strong>
+      <div class="meta-cell">
+        <span class="stat-label">Rated Players</span>
+        <strong class="stat-value stat-value-sm" id="statRatedCounts">—</strong>
       </div>
+    </section>
+
+    <!-- All-Format Leaders, Top Gainers & Top Losers -->
+    <section class="formats-grid" id="formatsGrid" aria-label="Format leaders, gainers and losers">
+      <article class="format-card" data-format="rapid">
+        <div class="format-card-head">
+          <div class="format-title-wrap">
+            <span class="format-badge format-rapid">RAPID</span>
+            <span class="muted-hint" id="rapidRatedHint">— rated</span>
+          </div>
+          <button type="button" class="btn btn-ghost btn-xs format-sort-btn" data-sort="rapidRank">Rank #1 →</button>
+        </div>
+        <div class="mover-rows">
+          <div class="mover-row">
+            <span class="mover-tag">#1 Leader</span>
+            <button type="button" class="mover-link" id="rapidLeaderBtn" disabled>—</button>
+          </div>
+          <div class="mover-row">
+            <span class="mover-tag mover-up">▲ Top Gainer</span>
+            <button type="button" class="mover-link" id="rapidGainerBtn" disabled>—</button>
+          </div>
+          <div class="mover-row">
+            <span class="mover-tag mover-down">▼ Top Loser</span>
+            <button type="button" class="mover-link" id="rapidLoserBtn" disabled>—</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="format-card" data-format="blitz">
+        <div class="format-card-head">
+          <div class="format-title-wrap">
+            <span class="format-badge format-blitz">BLITZ</span>
+            <span class="muted-hint" id="blitzRatedHint">— rated</span>
+          </div>
+          <button type="button" class="btn btn-ghost btn-xs format-sort-btn" data-sort="blitzRank">Rank #1 →</button>
+        </div>
+        <div class="mover-rows">
+          <div class="mover-row">
+            <span class="mover-tag">#1 Leader</span>
+            <button type="button" class="mover-link" id="blitzLeaderBtn" disabled>—</button>
+          </div>
+          <div class="mover-row">
+            <span class="mover-tag mover-up">▲ Top Gainer</span>
+            <button type="button" class="mover-link" id="blitzGainerBtn" disabled>—</button>
+          </div>
+          <div class="mover-row">
+            <span class="mover-tag mover-down">▼ Top Loser</span>
+            <button type="button" class="mover-link" id="blitzLoserBtn" disabled>—</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="format-card" data-format="bullet">
+        <div class="format-card-head">
+          <div class="format-title-wrap">
+            <span class="format-badge format-bullet">BULLET</span>
+            <span class="muted-hint" id="bulletRatedHint">— rated</span>
+          </div>
+          <button type="button" class="btn btn-ghost btn-xs format-sort-btn" data-sort="bulletRank">Rank #1 →</button>
+        </div>
+        <div class="mover-rows">
+          <div class="mover-row">
+            <span class="mover-tag">#1 Leader</span>
+            <button type="button" class="mover-link" id="bulletLeaderBtn" disabled>—</button>
+          </div>
+          <div class="mover-row">
+            <span class="mover-tag mover-up">▲ Top Gainer</span>
+            <button type="button" class="mover-link" id="bulletGainerBtn" disabled>—</button>
+          </div>
+          <div class="mover-row">
+            <span class="mover-tag mover-down">▼ Top Loser</span>
+            <button type="button" class="mover-link" id="bulletLoserBtn" disabled>—</button>
+          </div>
+        </div>
+      </article>
     </section>
 
     <!-- Toolbar -->
@@ -69,6 +144,13 @@
             autocomplete="off"
           />
         </div>
+
+        <div class="filter-pills" role="group" aria-label="Quick filters">
+          <button type="button" class="pill-btn is-active" data-filter="all">All</button>
+          <button type="button" class="pill-btn" data-filter="gainers">▲ Gainers</button>
+          <button type="button" class="pill-btn" data-filter="losers">▼ Losers</button>
+        </div>
+
         <button type="button" class="btn btn-ghost" id="refreshViewBtn" title="Reload latest ratings from database">
           ↻ Refresh
         </button>
@@ -125,28 +207,31 @@
         <table class="excel-table" id="ratingTable">
           <thead>
             <tr>
-              <th class="col-idx" data-sort="index" title="Row number">#</th>
+              <th class="col-idx" title="Visible row number">#</th>
               <th class="col-player sortable" data-sort="name">Player <span class="sort-ind"></span></th>
+              <th class="col-rank sortable" data-sort="rapidRank" title="Rapid Rank among all tracked players">Rapid # <span class="sort-ind"></span></th>
               <th class="col-num sortable" data-sort="rapidRating">Rapid <span class="sort-ind"></span></th>
-              <th class="col-delta sortable" data-sort="rapidDelta" title="Rapid change vs previous recorded day">Rapid Δ <span class="sort-ind"></span></th>
+              <th class="col-delta sortable" data-sort="rapidDelta" title="Rapid rating change vs previous day">Δ <span class="sort-ind"></span></th>
+              <th class="col-rank sortable" data-sort="blitzRank" title="Blitz Rank among all tracked players">Blitz # <span class="sort-ind"></span></th>
               <th class="col-num sortable" data-sort="blitzRating">Blitz <span class="sort-ind"></span></th>
-              <th class="col-delta sortable" data-sort="blitzDelta" title="Blitz change vs previous recorded day">Blitz Δ <span class="sort-ind"></span></th>
+              <th class="col-delta sortable" data-sort="blitzDelta" title="Blitz rating change vs previous day">Δ <span class="sort-ind"></span></th>
+              <th class="col-rank sortable" data-sort="bulletRank" title="Bullet Rank among all tracked players">Bullet # <span class="sort-ind"></span></th>
               <th class="col-num sortable" data-sort="bulletRating">Bullet <span class="sort-ind"></span></th>
-              <th class="col-delta sortable" data-sort="bulletDelta" title="Bullet change vs previous recorded day">Bullet Δ <span class="sort-ind"></span></th>
+              <th class="col-delta sortable" data-sort="bulletDelta" title="Bullet rating change vs previous day">Δ <span class="sort-ind"></span></th>
               <th class="col-sync sortable" data-sort="lastSyncedAt">Last Sync <span class="sort-ind"></span></th>
               <th class="col-actions">Actions</th>
             </tr>
           </thead>
           <tbody id="ratingTableBody">
             <tr>
-              <td colspan="10" class="empty-cell">Loading players from database…</td>
+              <td colspan="13" class="empty-cell">Loading players from database…</td>
             </tr>
           </tbody>
         </table>
       </div>
       <footer class="sheet-footer">
         <span id="rowCountFooter">0 rows</span>
-        <span class="muted-hint">Click any player row to view full day-by-day rating history · Auto sync runs daily ~1:00 AM BST</span>
+        <span class="muted-hint">Click any player row for day-by-day history · Click Rapid # / Blitz # / Bullet # headers to sort rankings · Auto sync runs daily ~1:00 AM BST</span>
       </footer>
     </main>
   </div>
