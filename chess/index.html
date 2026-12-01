@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess.com Rating Sheet — Rapid · Blitz · Bullet Tracker</title>
+  <meta name="description" content="Excel-style daily Chess.com rating tracker for Rapid, Blitz, and Bullet ratings with automatic daily sync and per-day rating change history." />
+  <link rel="icon" type="image/png" href="https://shourov.top/shourovtop1.png" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-group">
+        <a href="../" class="back-link" title="Back to mohammadshourov.com">← Portfolio</a>
+        <div class="brand-title">
+          <span class="brand-icon" aria-hidden="true">♟</span>
+          <div>
+            <h1>Chess.com Rating Sheet</h1>
+            <p class="subtitle">Rapid · Blitz · Bullet Daily Tracker (Asia/Dhaka)</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="sync-pill" id="lastSyncPill" title="Latest sync status">
+          <span class="dot" id="lastSyncDot"></span>
+          <span id="lastSyncText">Loading sync status…</span>
+        </div>
+        <button type="button" class="btn btn-ghost" id="themeToggleBtn" title="Switch Light / Dark Spreadsheet">
+          ☀ Light Sheet
+        </button>
+        <button type="button" class="btn btn-outline" id="adminToggleBtn">
+          🔒 Admin Unlock
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Strip -->
+    <section class="summary-strip" aria-label="Tracker overview">
+      <div class="stat-cell">
+        <span class="stat-label">Tracked Players</span>
+        <strong class="stat-value" id="statTotalPlayers">—</strong>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-label">Synced Today (<span id="todayDateLabel">—</span>)</span>
+        <strong class="stat-value" id="statSyncedToday">—</strong>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-label">Highest Rapid</span>
+        <strong class="stat-value" id="statTopRapid">—</strong>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-label">Best Daily Gain</span>
+        <strong class="stat-value" id="statTopGainer">—</strong>
+      </div>
+    </section>
+
+    <!-- Toolbar -->
+    <section class="toolbar" aria-label="Table controls">
+      <div class="toolbar-left">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Filter by player name or @username…"
+            autocomplete="off"
+          />
+        </div>
+        <button type="button" class="btn btn-ghost" id="refreshViewBtn" title="Reload latest ratings from database">
+          ↻ Refresh
+        </button>
+        <button type="button" class="btn btn-ghost" id="exportCsvBtn" title="Download current view as Excel CSV">
+          ⬇ Export CSV
+        </button>
+      </div>
+
+      <div class="toolbar-right" id="adminControls" hidden>
+        <form id="quickAddForm" class="quick-add-form">
+          <input
+            type="text"
+            id="quickAddInput"
+            placeholder="Add username(s) or chess.com/member/… URL"
+            autocomplete="off"
+            required
+          />
+          <button type="submit" class="btn btn-primary" id="quickAddBtn">+ Add</button>
+        </form>
+        <button type="button" class="btn btn-outline" id="bulkToggleBtn">Bulk Paste</button>
+        <button type="button" class="btn btn-accent" id="syncAllBtn">⚡ Sync All Now</button>
+      </div>
+    </section>
+
+    <!-- Bulk Paste Panel (Admin Only) -->
+    <section class="bulk-panel" id="bulkPanel" hidden>
+      <div class="bulk-panel-head">
+        <div>
+          <strong>Bulk Add Chess.com Players</strong>
+          <span class="muted-hint">Paste usernames or profile URLs separated by new lines, commas, or spaces.</span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="bulkCloseBtn">✕</button>
+      </div>
+      <textarea
+        id="bulkTextarea"
+        rows="4"
+        placeholder="bigfishbd&#10;hikaru&#10;https://www.chess.com/member/magnuscarlsen"
+      ></textarea>
+      <div class="bulk-panel-foot">
+        <span class="muted-hint" id="bulkCountHint">0 usernames detected</span>
+        <button type="button" class="btn btn-primary" id="bulkSubmitBtn">Add All Players</button>
+      </div>
+    </section>
+
+    <!-- Progress / Status Banner -->
+    <div class="status-banner" id="statusBanner" hidden role="status" aria-live="polite">
+      <span id="statusBannerText"></span>
+      <button type="button" class="banner-close" id="statusBannerClose" aria-label="Dismiss">✕</button>
+    </div>
+
+    <!-- Excel-Style Spreadsheet -->
+    <main class="sheet-card">
+      <div class="sheet-scroll">
+        <table class="excel-table" id="ratingTable">
+          <thead>
+            <tr>
+              <th class="col-idx" data-sort="index" title="Row number">#</th>
+              <th class="col-player sortable" data-sort="name">Player <span class="sort-ind"></span></th>
+              <th class="col-num sortable" data-sort="rapidRating">Rapid <span class="sort-ind"></span></th>
+              <th class="col-delta sortable" data-sort="rapidDelta" title="Rapid change vs previous recorded day">Rapid Δ <span class="sort-ind"></span></th>
+              <th class="col-num sortable" data-sort="blitzRating">Blitz <span class="sort-ind"></span></th>
+              <th class="col-delta sortable" data-sort="blitzDelta" title="Blitz change vs previous recorded day">Blitz Δ <span class="sort-ind"></span></th>
+              <th class="col-num sortable" data-sort="bulletRating">Bullet <span class="sort-ind"></span></th>
+              <th class="col-delta sortable" data-sort="bulletDelta" title="Bullet change vs previous recorded day">Bullet Δ <span class="sort-ind"></span></th>
+              <th class="col-sync sortable" data-sort="lastSyncedAt">Last Sync <span class="sort-ind"></span></th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ratingTableBody">
+            <tr>
+              <td colspan="10" class="empty-cell">Loading players from database…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <footer class="sheet-footer">
+        <span id="rowCountFooter">0 rows</span>
+        <span class="muted-hint">Click any player row to view full day-by-day rating history · Auto sync runs daily ~1:00 AM BST</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Admin Passcode Modal -->
+  <div class="modal-backdrop" id="passcodeModal" hidden>
+    <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="passcodeModalTitle">
+      <div class="modal-head">
+        <h2 id="passcodeModalTitle">Admin Unlock</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="passcodeCloseBtn">✕</button>
+      </div>
+      <form id="passcodeForm">
+        <p class="modal-desc">Enter your Admin Passcode to add, remove, or manually sync players.</p>
+        <input
+          type="password"
+          id="passcodeInput"
+          placeholder="Admin passcode"
+          autocomplete="current-password"
+          required
+        />
+        <p class="error-text" id="passcodeError" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="passcodeCancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="passcodeSubmitBtn">Unlock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Player History Modal -->
+  <div class="modal-backdrop" id="historyModal" hidden>
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+      <div class="modal-head">
+        <div class="history-player-head">
+          <img id="historyAvatar" class="avatar-lg" alt="" hidden />
+          <div id="historyAvatarFallback" class="avatar-fallback avatar-lg"></div>
+          <div>
+            <h2 id="historyModalTitle">Player History</h2>
+            <p class="muted-hint" id="historySubtitle"></p>
+          </div>
+        </div>
+        <div class="history-head-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="historyCsvBtn">⬇ Export History CSV</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="historyCloseBtn">✕</button>
+        </div>
+      </div>
+
+      <div class="history-scroll">
+        <table class="excel-table excel-table-compact">
+          <thead>
+            <tr>
+              <th>Date (Dhaka)</th>
+              <th class="col-num">Rapid</th>
+              <th class="col-delta">Δ</th>
+              <th class="col-num">Blitz</th>
+              <th class="col-delta">Δ</th>
+              <th class="col-num">Bullet</th>
+              <th class="col-delta">Δ</th>
+              <th>Synced At</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody">
+            <tr><td colspan="8" class="empty-cell">Loading history…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

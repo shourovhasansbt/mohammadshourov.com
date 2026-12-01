@@ -8,15 +8,25 @@
     "api/su-docx.js": {
       "maxDuration": 15,
       "memory": 512
+    },
+    "api/chess-*.js": {
+      "maxDuration": 60,
+      "memory": 512
     }
   },
+  "crons": [
+    {
+      "path": "/api/chess-cron",
+      "schedule": "0 19 * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/api/(.*)",
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" },
         { "key": "Access-Control-Allow-Methods", "value": "GET, POST, OPTIONS" },
-        { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Authorization" }
+        { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Authorization, X-Admin-Passcode" }
       ]
     }
   ]
