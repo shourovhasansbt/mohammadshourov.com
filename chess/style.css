@@ -470,6 +470,26 @@ textarea:focus {
   gap: 6px;
 }
 
+.bd-only-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 5px 8px;
+  border: 1px solid var(--grid-line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bd-only-toggle input {
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
 .quick-add-form input {
   width: min(260px, 64vw);
 }

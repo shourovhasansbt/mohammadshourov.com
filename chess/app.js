@@ -62,6 +62,7 @@
     adminControls: document.getElementById('adminControls'),
     quickAddForm: document.getElementById('quickAddForm'),
     quickAddInput: document.getElementById('quickAddInput'),
+    bdOnlyCheckbox: document.getElementById('bdOnlyCheckbox'),
     quickAddBtn: document.getElementById('quickAddBtn'),
     bulkToggleBtn: document.getElementById('bulkToggleBtn'),
     bulkPanel: document.getElementById('bulkPanel'),
@@ -588,8 +589,10 @@
     els.bulkSubmitBtn.disabled = true;
 
     const CHUNK = 15;
+    const countryFilter = els.bdOnlyCheckbox && els.bdOnlyCheckbox.checked ? 'BD' : null;
     let totalAdded = 0;
     let totalUpdated = 0;
+    let totalSkippedCountry = 0;
     let totalFailed = 0;
     const failedNotes = [];
 
@@ -599,10 +602,11 @@
         showStatus(`Fetching & saving players ${i + 1}–${Math.min(i + CHUNK, usernames.length)} of ${usernames.length}…`);
         const res = await apiFetch('/api/chess-players', {
           method: 'POST',
-          body: JSON.stringify({ action: 'add', usernames: slice }),
+          body: JSON.stringify({ action: 'add', usernames: slice, countryFilter }),
         });
         totalAdded += res.addedCount || 0;
         totalUpdated += res.updatedCount || 0;
+        totalSkippedCountry += res.skippedCountryCount || 0;
         totalFailed += res.failedCount || 0;
         for (const r of res.results || []) {
           if (r.status === 'failed') {
@@ -616,7 +620,11 @@
       els.bulkCountHint.textContent = '0 usernames detected';
       els.bulkPanel.hidden = true;
 
-      const summaryMsg = `Added ${totalAdded}, updated ${totalUpdated}${totalFailed ? `, failed ${totalFailed} (${failedNotes.slice(0, 3).join('; ')})` : ''}.`;
+      const summaryMsg =
+        `Added ${totalAdded}, updated ${totalUpdated}` +
+        (totalSkippedCountry ? `, skipped ${totalSkippedCountry} non-BD` : '') +
+        (totalFailed ? `, failed ${totalFailed} (${failedNotes.slice(0, 3).join('; ')})` : '') +
+        '.';
       showStatus(summaryMsg, totalFailed && !totalAdded && !totalUpdated ? 'error' : 'success');
       await loadPlayers({ silent: true, fresh: true });
     } catch (err) {

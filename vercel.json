@@ -30,6 +30,14 @@
     {
       "path": "/api/chess-cron?pass=4",
       "schedule": "0 22 * * *"
+    },
+    {
+      "path": "/api/chess-cron?pass=5",
+      "schedule": "0 23 * * *"
+    },
+    {
+      "path": "/api/chess-cron?pass=6",
+      "schedule": "30 23 * * *"
     }
   ],
   "headers": [

@@ -6,7 +6,7 @@
   <title>Chess.com Rating Sheet — Rapid · Blitz · Bullet Rankings &amp; Tracker</title>
   <meta name="description" content="Excel-style daily Chess.com rating &amp; ranking tracker for Rapid, Blitz, and Bullet with top gainers, top losers, and per-day history." />
   <link rel="icon" type="image/png" href="https://shourov.top/shourovtop1.png" />
-  <link rel="stylesheet" href="./style.css?v=20261202-3" />
+  <link rel="stylesheet" href="./style.css?v=20261202-4" />
 </head>
 <body>
   <div class="page-shell">
@@ -168,6 +168,10 @@
             autocomplete="off"
             required
           />
+          <label class="bd-only-toggle" title="Skip non-Bangladesh players when adding">
+            <input type="checkbox" id="bdOnlyCheckbox" checked />
+            <span>BD Only</span>
+          </label>
           <button type="submit" class="btn btn-primary" id="quickAddBtn">+ Add</button>
         </form>
         <button type="button" class="btn btn-outline" id="bulkToggleBtn">Bulk Paste</button>
@@ -301,6 +305,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=20261202-3"></script>
+  <script src="./app.js?v=20261202-4"></script>
 </body>
 </html>

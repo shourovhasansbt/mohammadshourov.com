@@ -130,6 +130,11 @@ async function handleAddPlayers(body, res) {
   }
 
   const todayDhaka = getDhakaDateString();
+  const countryFilter =
+    typeof body.countryFilter === 'string' && body.countryFilter.trim()
+      ? body.countryFilter.trim().toUpperCase()
+      : null;
+
   const existingRows = await getPlayersForSync({ usernames: valid });
   const existingSet = new Set(existingRows.map((r) => r.username));
 
@@ -145,7 +150,16 @@ async function handleAddPlayers(body, res) {
       if (idx >= valid.length) return;
       const uname = valid[idx];
       try {
-        const bundle = await fetchPlayerBundle(uname, { includeProfile: true });
+        const bundle = await fetchPlayerBundle(uname, { includeProfile: true, countryFilter });
+        if (bundle.skippedCountry) {
+          results[idx] = {
+            username: bundle.username,
+            status: 'skipped_country',
+            countryCode: bundle.countryCode,
+          };
+          await sleep(60);
+          continue;
+        }
         const wasExisting = existingSet.has(bundle.username) || existingSet.has(uname);
         const saved = await upsertPlayerAndSnapshot(bundle, todayDhaka);
         results[idx] = {
@@ -172,6 +186,7 @@ async function handleAddPlayers(body, res) {
 
   const addedCount = results.filter((r) => r.status === 'added').length;
   const updatedCount = results.filter((r) => r.status === 'updated').length;
+  const skippedCountryCount = results.filter((r) => r.status === 'skipped_country').length;
   const failedCount = results.filter((r) => r.status === 'failed').length;
 
   return res.status(200).json({
@@ -179,6 +194,7 @@ async function handleAddPlayers(body, res) {
     todayDhaka,
     addedCount,
     updatedCount,
+    skippedCountryCount,
     failedCount,
     invalid,
     results,
