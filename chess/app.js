@@ -43,6 +43,7 @@
     statSyncedToday: document.getElementById('statSyncedToday'),
     statActiveDate: document.getElementById('statActiveDate'),
     statRatedCounts: document.getElementById('statRatedCounts'),
+    formatsGrid: document.getElementById('formatsGrid'),
     rapidRatedHint: document.getElementById('rapidRatedHint'),
     blitzRatedHint: document.getElementById('blitzRatedHint'),
     bulletRatedHint: document.getElementById('bulletRatedHint'),
