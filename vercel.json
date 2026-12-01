@@ -18,6 +18,18 @@
     {
       "path": "/api/chess-cron",
       "schedule": "0 19 * * *"
+    },
+    {
+      "path": "/api/chess-cron?pass=2",
+      "schedule": "0 20 * * *"
+    },
+    {
+      "path": "/api/chess-cron?pass=3",
+      "schedule": "0 21 * * *"
+    },
+    {
+      "path": "/api/chess-cron?pass=4",
+      "schedule": "0 22 * * *"
     }
   ],
   "headers": [

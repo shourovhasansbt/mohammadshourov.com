@@ -37,8 +37,8 @@ module.exports = async function handler(req, res) {
       usernames,
       onlyUnsyncedToday: Boolean(body.onlyUnsyncedToday),
       forceProfileRefresh,
-      concurrency: 2,
-      staggerMs: 120,
+      concurrency: 3,
+      staggerMs: 80,
       timeBudgetMs: 48000,
       recordRun,
     });

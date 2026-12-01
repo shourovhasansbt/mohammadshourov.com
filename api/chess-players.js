@@ -83,32 +83,42 @@ async function handleAddPlayers(body, res) {
   const existingRows = await getPlayersForSync({ usernames: valid });
   const existingSet = new Set(existingRows.map((r) => r.username));
 
-  const results = [];
-  for (let i = 0; i < valid.length; i += 1) {
-    const uname = valid[i];
-    if (i > 0) await sleep(120);
+  const results = new Array(valid.length);
+  let nextIdx = 0;
+  const workerCount = Math.min(3, valid.length);
 
-    try {
-      const bundle = await fetchPlayerBundle(uname, { includeProfile: true });
-      const wasExisting = existingSet.has(bundle.username) || existingSet.has(uname);
-      const saved = await upsertPlayerAndSnapshot(bundle, todayDhaka);
-      results.push({
-        username: saved.username,
-        displayName: saved.display_name || saved.username,
-        status: wasExisting ? 'updated' : 'added',
-        rapidRating: saved.rapid_rating,
-        blitzRating: saved.blitz_rating,
-        bulletRating: saved.bullet_rating,
-      });
-    } catch (err) {
-      results.push({
-        username: uname,
-        status: 'failed',
-        error: err.message || 'Failed to fetch player from Chess.com',
-        code: err.code || 'ERROR',
-      });
+  async function addWorker(workerIdx) {
+    if (workerIdx > 0) await sleep(workerIdx * 80);
+    while (true) {
+      const idx = nextIdx;
+      nextIdx += 1;
+      if (idx >= valid.length) return;
+      const uname = valid[idx];
+      try {
+        const bundle = await fetchPlayerBundle(uname, { includeProfile: true });
+        const wasExisting = existingSet.has(bundle.username) || existingSet.has(uname);
+        const saved = await upsertPlayerAndSnapshot(bundle, todayDhaka);
+        results[idx] = {
+          username: saved.username,
+          displayName: saved.display_name || saved.username,
+          status: wasExisting ? 'updated' : 'added',
+          rapidRating: saved.rapid_rating,
+          blitzRating: saved.blitz_rating,
+          bulletRating: saved.bullet_rating,
+        };
+      } catch (err) {
+        results[idx] = {
+          username: uname,
+          status: 'failed',
+          error: err.message || 'Failed to fetch player from Chess.com',
+          code: err.code || 'ERROR',
+        };
+      }
+      await sleep(80);
     }
   }
+
+  await Promise.all(Array.from({ length: workerCount }, (_, i) => addWorker(i)));
 
   const addedCount = results.filter((r) => r.status === 'added').length;
   const updatedCount = results.filter((r) => r.status === 'updated').length;

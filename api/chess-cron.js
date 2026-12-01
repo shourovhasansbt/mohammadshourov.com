@@ -21,8 +21,8 @@ module.exports = async function handler(req, res) {
       triggerType: 'cron',
       onlyUnsyncedToday: !forceAll,
       forceProfileRefresh: false,
-      concurrency: 2,
-      staggerMs: 130,
+      concurrency: 3,
+      staggerMs: 80,
       timeBudgetMs: 50000,
       recordRun: true,
     });
