@@ -80,13 +80,21 @@ function computeSummary(players, activeDate) {
 async function handleGet(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const username = url.searchParams.get('username');
+  const fresh = url.searchParams.get('fresh') === '1';
 
   if (username) {
+    res.setHeader('Cache-Control', 'no-store');
     const data = await getPlayerHistory(username);
     if (!data) {
       return res.status(404).json({ ok: false, error: 'Player not found in tracker.' });
     }
     return res.status(200).json({ ok: true, ...data });
+  }
+
+  if (fresh) {
+    res.setHeader('Cache-Control', 'no-store');
+  } else {
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=120');
   }
 
   const { todayDhaka, activeDate, players, lastSync } = await listPlayersWithStats();
@@ -191,12 +199,13 @@ async function handleDeletePlayer(body, res) {
 
 module.exports = async function handler(req, res) {
   if (handlePreflight(req, res)) return;
-  res.setHeader('Cache-Control', 'no-store');
 
   try {
     if (req.method === 'GET') {
       return await handleGet(req, res);
     }
+
+    res.setHeader('Cache-Control', 'no-store');
 
     if (req.method !== 'POST') {
       return res.status(405).json({ ok: false, error: 'Method not allowed' });

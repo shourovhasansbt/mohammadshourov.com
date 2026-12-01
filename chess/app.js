@@ -10,6 +10,11 @@
 
   const STORAGE_PASSCODE_KEY = 'chess_tracker_admin_passcode';
   const STORAGE_THEME_KEY = 'chess_tracker_theme';
+  const STORAGE_CACHE_KEY = 'chess_tracker_sheet_cache_v2';
+  const FIRST_PAINT_ROWS = 80;
+  const CHUNK_ROWS = 160;
+
+  let renderRafId = null;
 
   const state = {
     players: [],
@@ -403,7 +408,74 @@
     }
   }
 
+  function buildRowHtml(p, idx, unlocked) {
+    const avatarHref = safeHttpUrl(p.avatarUrl);
+    const profileHref = `https://www.chess.com/member/${encodeURIComponent(p.username)}`;
+    const initials = escapeHtml(getInitials(p.displayName, p.username));
+    const avatarHtml = avatarHref
+      ? `<img class="avatar-img" src="${escapeHtml(avatarHref)}" alt="${escapeHtml(p.displayName)}" loading="lazy" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';" /><span class="avatar-fallback" style="display:none;">${initials}</span>`
+      : `<span class="avatar-fallback">${initials}</span>`;
+
+    const titleBadge = p.title ? `<span class="title-badge">${escapeHtml(p.title)}</span>` : '';
+    const countryTag = p.countryCode ? `<span>· ${escapeHtml(p.countryCode)}</span>` : '';
+    const syncDot = p.syncedToday ? 'ok' : 'warn';
+
+    const adminRowBtns = unlocked
+      ? `
+        <button type="button" class="btn btn-ghost btn-sm row-sync-btn" data-username="${escapeHtml(p.username)}" title="Sync this player now">↻</button>
+        <button type="button" class="btn btn-danger-ghost btn-sm row-del-btn" data-username="${escapeHtml(p.username)}" title="Remove player">✕</button>
+      `
+      : '';
+
+    return `
+      <tr class="player-row" data-username="${escapeHtml(p.username)}">
+        <td class="col-idx">${idx + 1}</td>
+        <td>
+          <div class="player-cell">
+            ${avatarHtml}
+            <div class="player-meta">
+              <div class="player-name-line">
+                ${titleBadge}
+                <span class="player-name" title="${escapeHtml(p.displayName)}">${escapeHtml(p.displayName)}</span>
+              </div>
+              <div class="player-sub">
+                <a class="profile-ext" href="${escapeHtml(profileHref)}" target="_blank" rel="noopener noreferrer" title="Open on Chess.com">@${escapeHtml(p.username)} ↗</a>
+                ${countryTag}
+              </div>
+            </div>
+          </div>
+        </td>
+        <td class="col-rank">${formatRankHtml(p.rapidRank, p.rapidRankDelta, p.deltaRefDate)}</td>
+        <td class="col-num">${formatRatingHtml(p.rapidRating)}</td>
+        <td class="col-delta">${formatDeltaHtml(p.rapidDelta, p.deltaRefDate)}</td>
+        <td class="col-rank">${formatRankHtml(p.blitzRank, p.blitzRankDelta, p.deltaRefDate)}</td>
+        <td class="col-num">${formatRatingHtml(p.blitzRating)}</td>
+        <td class="col-delta">${formatDeltaHtml(p.blitzDelta, p.deltaRefDate)}</td>
+        <td class="col-rank">${formatRankHtml(p.bulletRank, p.bulletRankDelta, p.deltaRefDate)}</td>
+        <td class="col-num">${formatRatingHtml(p.bulletRating)}</td>
+        <td class="col-delta">${formatDeltaHtml(p.bulletDelta, p.deltaRefDate)}</td>
+        <td class="col-sync">
+          <span style="display:inline-flex;align-items:center;gap:6px;">
+            <span class="dot ${syncDot}" title="${p.syncedToday ? 'Synced today' : 'Pending today sync'}"></span>
+            <span>${escapeHtml(formatDhakaTime(p.lastSyncedAt))}</span>
+          </span>
+        </td>
+        <td class="col-actions">
+          <div class="row-actions">
+            <button type="button" class="btn btn-ghost btn-sm row-hist-btn" data-username="${escapeHtml(p.username)}" title="View daily history">📊</button>
+            ${adminRowBtns}
+          </div>
+        </td>
+      </tr>
+    `;
+  }
+
   function renderTable() {
+    if (renderRafId !== null) {
+      cancelAnimationFrame(renderRafId);
+      renderRafId = null;
+    }
+
     updateSortHeaders();
     const rows = getFilteredAndSortedPlayers();
     const unlocked = Boolean(state.adminPasscode);
@@ -422,93 +494,79 @@
       return;
     }
 
-    els.ratingTableBody.innerHTML = rows
-      .map((p, idx) => {
-        const avatarHref = safeHttpUrl(p.avatarUrl);
-        const profileHref = safeHttpUrl(p.profileUrl) || `https://www.chess.com/member/${encodeURIComponent(p.username)}`;
-        const initials = escapeHtml(getInitials(p.displayName, p.username));
-        const avatarHtml = avatarHref
-          ? `<img class="avatar-img" src="${escapeHtml(avatarHref)}" alt="${escapeHtml(p.displayName)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';" /><span class="avatar-fallback" style="display:none;">${initials}</span>`
-          : `<span class="avatar-fallback">${initials}</span>`;
-
-        const titleBadge = p.title ? `<span class="title-badge">${escapeHtml(p.title)}</span>` : '';
-        const countryTag = p.countryCode ? `<span>· ${escapeHtml(p.countryCode)}</span>` : '';
-        const syncDot = p.syncedToday ? 'ok' : 'warn';
-
-        const adminRowBtns = unlocked
-          ? `
-            <button type="button" class="btn btn-ghost btn-sm row-sync-btn" data-username="${escapeHtml(p.username)}" title="Sync this player now">↻</button>
-            <button type="button" class="btn btn-danger-ghost btn-sm row-del-btn" data-username="${escapeHtml(p.username)}" title="Remove player">✕</button>
-          `
-          : '';
-
-        return `
-          <tr class="player-row" data-username="${escapeHtml(p.username)}">
-            <td class="col-idx">${idx + 1}</td>
-            <td>
-              <div class="player-cell">
-                ${avatarHtml}
-                <div class="player-meta">
-                  <div class="player-name-line">
-                    ${titleBadge}
-                    <span class="player-name" title="${escapeHtml(p.displayName)}">${escapeHtml(p.displayName)}</span>
-                  </div>
-                  <div class="player-sub">
-                    <a class="profile-ext" href="${escapeHtml(profileHref)}" target="_blank" rel="noopener noreferrer" title="Open on Chess.com">@${escapeHtml(p.username)} ↗</a>
-                    ${countryTag}
-                  </div>
-                </div>
-              </div>
-            </td>
-            <td class="col-rank">${formatRankHtml(p.rapidRank, p.rapidRankDelta, p.deltaRefDate)}</td>
-            <td class="col-num">${formatRatingHtml(p.rapidRating)}</td>
-            <td class="col-delta">${formatDeltaHtml(p.rapidDelta, p.deltaRefDate)}</td>
-            <td class="col-rank">${formatRankHtml(p.blitzRank, p.blitzRankDelta, p.deltaRefDate)}</td>
-            <td class="col-num">${formatRatingHtml(p.blitzRating)}</td>
-            <td class="col-delta">${formatDeltaHtml(p.blitzDelta, p.deltaRefDate)}</td>
-            <td class="col-rank">${formatRankHtml(p.bulletRank, p.bulletRankDelta, p.deltaRefDate)}</td>
-            <td class="col-num">${formatRatingHtml(p.bulletRating)}</td>
-            <td class="col-delta">${formatDeltaHtml(p.bulletDelta, p.deltaRefDate)}</td>
-            <td class="col-sync">
-              <span style="display:inline-flex;align-items:center;gap:6px;">
-                <span class="dot ${syncDot}" title="${p.syncedToday ? 'Synced today' : 'Pending today sync'}"></span>
-                <span>${escapeHtml(formatDhakaTime(p.lastSyncedAt))}</span>
-              </span>
-            </td>
-            <td class="col-actions">
-              <div class="row-actions">
-                <button type="button" class="btn btn-ghost btn-sm row-hist-btn" data-username="${escapeHtml(p.username)}" title="View daily history">📊</button>
-                ${adminRowBtns}
-              </div>
-            </td>
-          </tr>
-        `;
-      })
-      .join('');
-
     els.rowCountFooter.textContent =
       rows.length === state.players.length
         ? `${rows.length} player${rows.length === 1 ? '' : 's'}`
         : `${rows.length} of ${state.players.length} players`;
+
+    const firstSlice = rows.slice(0, FIRST_PAINT_ROWS);
+    els.ratingTableBody.innerHTML = firstSlice.map((p, i) => buildRowHtml(p, i, unlocked)).join('');
+
+    if (rows.length > FIRST_PAINT_ROWS) {
+      let cursor = FIRST_PAINT_ROWS;
+      const appendNextChunk = () => {
+        const end = Math.min(cursor + CHUNK_ROWS, rows.length);
+        let html = '';
+        for (let i = cursor; i < end; i += 1) {
+          html += buildRowHtml(rows[i], i, unlocked);
+        }
+        els.ratingTableBody.insertAdjacentHTML('beforeend', html);
+        cursor = end;
+        if (cursor < rows.length) {
+          renderRafId = requestAnimationFrame(appendNextChunk);
+        } else {
+          renderRafId = null;
+        }
+      };
+      renderRafId = requestAnimationFrame(appendNextChunk);
+    }
   }
 
-  async function loadPlayers({ silent = false } = {}) {
+  function applyPayload(data) {
+    state.players = data.players || [];
+    state.todayDhaka = data.todayDhaka || null;
+    state.activeDate = data.activeDate || null;
+    state.lastSync = data.lastSync || null;
+    state.summary = data.summary || null;
+    renderSummary();
+    renderTable();
+  }
+
+  function hydrateFromCache() {
+    try {
+      const raw = localStorage.getItem(STORAGE_CACHE_KEY);
+      if (!raw) return false;
+      const cached = JSON.parse(raw);
+      if (cached && Array.isArray(cached.players) && cached.players.length > 0) {
+        applyPayload(cached);
+        els.lastSyncText.textContent = 'Refreshing latest…';
+        return true;
+      }
+    } catch (_) {
+      return false;
+    }
+    return false;
+  }
+
+  async function loadPlayers({ silent = false, fresh = false } = {}) {
     if (!silent) {
       els.refreshViewBtn.disabled = true;
     }
     try {
-      const data = await apiFetch('/api/chess-players');
-      state.players = data.players || [];
-      state.todayDhaka = data.todayDhaka || null;
-      state.activeDate = data.activeDate || null;
-      state.lastSync = data.lastSync || null;
-      state.summary = data.summary || null;
-      renderSummary();
-      renderTable();
+      const qs = fresh ? '?fresh=1' : '';
+      const data = await apiFetch(`/api/chess-players${qs}`);
+      applyPayload(data);
+      try {
+        localStorage.setItem(STORAGE_CACHE_KEY, JSON.stringify(data));
+      } catch (_) {
+        // Ignore storage quota errors
+      }
     } catch (err) {
       showStatus(`Failed to load players: ${err.message}`, 'error');
-      els.ratingTableBody.innerHTML =
-        `<tr><td colspan="13" class="empty-cell">Error loading data: ${escapeHtml(err.message)}</td></tr>`;
+      if (state.players.length === 0) {
+        els.ratingTableBody.innerHTML =
+          `<tr><td colspan="13" class="empty-cell">Error loading data: ${escapeHtml(err.message)}</td></tr>`;
+      }
     } finally {
       els.refreshViewBtn.disabled = false;
     }
@@ -559,7 +617,7 @@
 
       const summaryMsg = `Added ${totalAdded}, updated ${totalUpdated}${totalFailed ? `, failed ${totalFailed} (${failedNotes.slice(0, 3).join('; ')})` : ''}.`;
       showStatus(summaryMsg, totalFailed && !totalAdded && !totalUpdated ? 'error' : 'success');
-      await loadPlayers({ silent: true });
+      await loadPlayers({ silent: true, fresh: true });
     } catch (err) {
       if (err.status === 401) {
         localStorage.removeItem(STORAGE_PASSCODE_KEY);
@@ -616,7 +674,7 @@
         `Sync complete: ${totalSynced} updated${totalFailed ? `, ${totalFailed} failed` : ''}. Rankings refreshed.`,
         totalFailed && !totalSynced ? 'error' : 'success'
       );
-      await loadPlayers({ silent: true });
+      await loadPlayers({ silent: true, fresh: true });
     } catch (err) {
       if (err.status === 401) {
         localStorage.removeItem(STORAGE_PASSCODE_KEY);
@@ -646,7 +704,7 @@
         body: JSON.stringify({ action: 'delete', username }),
       });
       showStatus(`Removed @${username}. Rankings updated.`, 'success');
-      await loadPlayers({ silent: true });
+      await loadPlayers({ silent: true, fresh: true });
     } catch (err) {
       showStatus(`Delete failed: ${err.message}`, 'error');
     }
@@ -894,7 +952,7 @@
     }
   });
 
-  els.refreshViewBtn.addEventListener('click', () => loadPlayers());
+  els.refreshViewBtn.addEventListener('click', () => loadPlayers({ fresh: true }));
   els.exportCsvBtn.addEventListener('click', exportMainCsv);
   els.statusBannerClose.addEventListener('click', hideStatus);
 
@@ -995,5 +1053,6 @@
   // Boot
   applyTheme(localStorage.getItem(STORAGE_THEME_KEY) || 'dark');
   updateAdminUI();
+  hydrateFromCache();
   loadPlayers();
 })();
