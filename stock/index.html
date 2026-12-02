@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261203-1" />
+  <link rel="stylesheet" href="./style.css?v=20261203-2" />
 </head>
 <body>
   <!-- ══════════════════════════════════════════════════════
@@ -58,7 +58,7 @@
         <div class="preview-strip" id="authPreviewStrip" aria-label="Live market snapshot">
           <div class="preview-strip-head">
             <span data-i18n="liveMarketSnap">LIVE MARKET SNAPSHOT</span>
-            <span class="muted">20 Assets · 24/7 Active</span>
+            <span class="muted">119 Assets · 24/7 Active</span>
           </div>
           <div class="preview-cards" id="authPreviewCards"></div>
         </div>
@@ -195,12 +195,12 @@
       <!-- LEFT PANEL: MARKET WATCHLIST & SCREENER -->
       <aside class="panel market-panel active-mobile-panel" data-mobile-panel="market">
         <div class="panel-head">
-          <span class="panel-title" data-i18n="marketsTitle">MARKETS</span>
+          <span class="panel-title"><span data-i18n="marketsTitle">MARKETS</span> <span class="muted" id="marketCountTag">(119)</span></span>
           <span class="live-pill"><span class="pulse-dot"></span> LIVE</span>
         </div>
 
         <div class="search-box">
-          <input type="search" id="marketSearchInput" placeholder="Search ticker or name..." autocomplete="off" />
+          <input type="search" id="marketSearchInput" placeholder="Search ANT, MU, NVDA, BTC..." autocomplete="off" />
         </div>
 
         <div class="cat-tabs" id="catTabs">
@@ -616,7 +616,7 @@
   <!-- Toast Container -->
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="./market-client.js?v=20261203-1"></script>
-  <script src="./app.js?v=20261203-1"></script>
+  <script src="./market-client.js?v=20261203-2"></script>
+  <script src="./app.js?v=20261203-2"></script>
 </body>
 </html>

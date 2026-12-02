@@ -210,7 +210,7 @@
     positions: [],
     openOrders: [],
     orderHistory: [],
-    watchlist: ['AAPL', 'NVDA', 'TSLA', 'BTC', 'ETH', 'SPY'],
+    watchlist: ['ANT', 'MU', 'NVDA', 'AAPL', 'TSLA', 'BTC', 'ETH', 'SPY'],
     equityHistory: [],
     stats: { totalTrades: 0, closedSellCount: 0, winRate: 0 },
     leaderboard: [],
@@ -257,6 +257,7 @@
     logoutBtn: document.getElementById('logoutBtn'),
 
     marketSearchInput: document.getElementById('marketSearchInput'),
+    marketCountTag: document.getElementById('marketCountTag'),
     catTabs: document.getElementById('catTabs'),
     marketList: document.getElementById('marketList'),
 
@@ -573,7 +574,7 @@
   function renderAuthPreview() {
     if (!els.authPreviewCards || els.authView.hidden) return;
     if (state.quotes.length === 0) refreshLocalQuotesAndCharts();
-    const featured = ['AAPL', 'NVDA', 'BTC', 'TSLA'];
+    const featured = ['ANT', 'MU', 'NVDA', 'BTC'];
     els.authPreviewCards.innerHTML = featured
       .map((sym) => {
         const q = getQuote(sym);
@@ -594,7 +595,13 @@
   }
 
   function renderTickerTape() {
-    els.tickerTrack.innerHTML = state.quotes
+    const featuredSyms = [
+      'ANT', 'MU', 'NVDA', 'AAPL', 'MSFT', 'TSLA', 'GOOGL', 'AMZN', 'META', 'AMD',
+      'AVGO', 'PLTR', 'LLY', 'JPM', 'COIN', 'BTC', 'ETH', 'SOL', 'SPY', 'QQQ', 'GP', 'SQURPHARMA'
+    ];
+    const qMap = new Map(state.quotes.map((q) => [q.symbol, q]));
+    const tapeQuotes = featuredSyms.map((s) => qMap.get(s)).filter(Boolean);
+    els.tickerTrack.innerHTML = tapeQuotes
       .map((q) => {
         const cls = q.changePct >= 0 ? 'pos' : 'neg';
         const sign = q.changePct >= 0 ? '+' : '';
@@ -631,6 +638,9 @@
       return true;
     });
 
+    if (els.marketCountTag) {
+      els.marketCountTag.textContent = `(${filtered.length})`;
+    }
     if (filtered.length === 0) {
       els.marketList.innerHTML = `<div class="empty-cell">No matching assets</div>`;
       return;

@@ -51,7 +51,7 @@ async function handleGet(req, res) {
   const count = Number(url.searchParams.get('count') || 90);
 
   let anchorsMap = await getAnchorsMap();
-  if (anchorsMap.size === 0 && action === 'bundle') {
+  if (anchorsMap.size < 50 && action === 'bundle') {
     try {
       const updates = await fetchLiveSpotAnchors();
       if (updates.length > 0) {
