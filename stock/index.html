@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shourov Trade — Paper Trading Terminal</title>
+  <meta name="description" content="Multi-asset paper stock &amp; crypto trading simulator with live candlestick charts, limit orders, stop-loss/take-profit, portfolio analytics, and multiplayer leaderboard." />
+  <link rel="icon" type="image/png" href="https://shourov.top/shourovtop1.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css?v=20261203-1" />
+</head>
+<body>
+  <!-- ══════════════════════════════════════════════════════
+       AUTH / LANDING SCREEN
+  ══════════════════════════════════════════════════════ -->
+  <div id="authView" class="auth-view">
+    <div class="auth-bg-glow"></div>
+
+    <header class="auth-topbar">
+      <a href="../" class="back-pill">← mohammadshourov.com</a>
+      <div class="auth-topbar-controls">
+        <button type="button" class="pill-btn" id="authLangBtn" title="Switch Language">EN / বাং</button>
+        <button type="button" class="pill-btn" id="authThemeBtn" title="Toggle Theme">☀ Light</button>
+      </div>
+    </header>
+
+    <main class="auth-shell">
+      <!-- Left Pitch & Live Market Preview -->
+      <section class="auth-hero">
+        <div class="hero-badge">
+          <span class="pulse-dot"></span>
+          <span data-i18n="heroBadge">PAPER TRADING TERMINAL · VERCEL + NEON POSTGRES</span>
+        </div>
+        <h1>
+          <span data-i18n="heroTitle1">Trade smarter.</span><br />
+          <span class="gradient-accent" data-i18n="heroTitle2">Zero real-money risk.</span>
+        </h1>
+        <p class="hero-sub" data-i18n="heroSub">
+          Practice live stock, crypto, ETF &amp; DSE demo trading with real-time candlestick charts, Limit &amp; Stop-Loss/Take-Profit orders, analytics, and a live multiplayer leaderboard.
+        </p>
+
+        <div class="hero-cta-row">
+          <button type="button" class="btn btn-emerald btn-lg" id="instantDemoBtn">
+            <span>⚡</span>
+            <span data-i18n="instantDemo">Start Instant Demo ($10,000)</span>
+          </button>
+        </div>
+
+        <div class="hero-features">
+          <div class="feat-chip">📈 <span data-i18n="feat1">Candles, MA7/MA25 &amp; Volume</span></div>
+          <div class="feat-chip">🎯 <span data-i18n="feat2">Market, Limit, SL &amp; TP</span></div>
+          <div class="feat-chip">🏆 <span data-i18n="feat3">Multiplayer Leaderboard</span></div>
+          <div class="feat-chip">💾 <span data-i18n="feat4">Saved in Neon PostgreSQL</span></div>
+        </div>
+
+        <div class="preview-strip" id="authPreviewStrip" aria-label="Live market snapshot">
+          <div class="preview-strip-head">
+            <span data-i18n="liveMarketSnap">LIVE MARKET SNAPSHOT</span>
+            <span class="muted">20 Assets · 24/7 Active</span>
+          </div>
+          <div class="preview-cards" id="authPreviewCards"></div>
+        </div>
+      </section>
+
+      <!-- Right Auth Card -->
+      <section class="auth-card-wrap">
+        <div class="auth-card">
+          <div class="auth-tabs" role="tablist">
+            <button type="button" class="auth-tab active" id="tabLogin" role="tab" aria-selected="true" data-i18n="signIn">Sign In</button>
+            <button type="button" class="auth-tab" id="tabRegister" role="tab" aria-selected="false" data-i18n="createAccount">Create Account</button>
+          </div>
+
+          <div id="authAlert" class="auth-alert" hidden></div>
+
+          <!-- Login Form -->
+          <form id="loginForm" class="auth-form">
+            <div class="field-group">
+              <label for="loginUsername" data-i18n="usernameLabel">Username</label>
+              <input id="loginUsername" type="text" autocomplete="username" placeholder="e.g. shourov" required />
+            </div>
+            <div class="field-group">
+              <label for="loginPassword" data-i18n="passwordLabel">Password</label>
+              <div class="pass-wrap">
+                <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter password" required />
+                <button type="button" class="eye-btn" data-toggle-pass="loginPassword" aria-label="Toggle password">👁</button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn" data-i18n="signInBtn">
+              Sign In to Terminal →
+            </button>
+          </form>
+
+          <!-- Register Form -->
+          <form id="registerForm" class="auth-form" hidden>
+            <div class="field-group">
+              <label for="regUsername" data-i18n="chooseUsername">Choose Username</label>
+              <input id="regUsername" type="text" autocomplete="username" placeholder="3-28 chars (letters, numbers, _)" required />
+            </div>
+            <div class="field-group">
+              <label for="regPassword" data-i18n="choosePassword">Password</label>
+              <div class="pass-wrap">
+                <input id="regPassword" type="password" autocomplete="new-password" placeholder="Minimum 4 characters" required />
+                <button type="button" class="eye-btn" data-toggle-pass="regPassword" aria-label="Toggle password">👁</button>
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="regBalance" data-i18n="startingCapital">Starting Virtual Capital (USD)</label>
+              <select id="regBalance">
+                <option value="1000">$1,000 — Starter</option>
+                <option value="10000" selected>$10,000 — Standard</option>
+                <option value="50000">$50,000 — Pro Paper</option>
+                <option value="100000">$100,000 — Institutional</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-emerald btn-block" id="regSubmitBtn" data-i18n="createAccountBtn">
+              Create Trading Account →
+            </button>
+          </form>
+
+          <div class="auth-divider"><span data-i18n="orDivider">OR</span></div>
+          <button type="button" class="btn btn-ghost btn-block" id="authCardDemoBtn" data-i18n="quickDemoBtn">
+            ⚡ Try 1-Click Guest Demo ($10,000)
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       TRADING TERMINAL SCREEN
+  ══════════════════════════════════════════════════════ -->
+  <div id="terminalView" class="terminal-view" hidden>
+    <!-- Live Ticker Tape -->
+    <div class="ticker-bar" aria-label="Live ticker strip">
+      <div class="ticker-track" id="tickerTrack"></div>
+    </div>
+
+    <!-- Top Navigation -->
+    <header class="term-header">
+      <div class="term-brand-area">
+        <a href="../" class="back-pill-sm" title="Back to mohammadshourov.com">←</a>
+        <div class="brand-lockup">
+          <div class="brand-mark">ST</div>
+          <div>
+            <div class="brand-name">SHOUROV TRADE</div>
+            <div class="brand-tag" data-i18n="paperTerminal">PAPER TRADING TERMINAL</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Portfolio Quick KPIs -->
+      <div class="kpi-strip">
+        <div class="kpi-item">
+          <span class="kpi-label" data-i18n="totalEquity">TOTAL EQUITY</span>
+          <strong class="kpi-val mono" id="kpiEquity">$0.00</strong>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label" data-i18n="buyingPower">BUYING POWER</span>
+          <strong class="kpi-val mono" id="kpiCash">$0.00</strong>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label" data-i18n="unrealizedPnl">UNREALIZED P&amp;L</span>
+          <strong class="kpi-val mono" id="kpiUnrealized">$0.00</strong>
+        </div>
+        <div class="kpi-item hide-sm">
+          <span class="kpi-label" data-i18n="realizedPnl">REALIZED P&amp;L</span>
+          <strong class="kpi-val mono" id="kpiRealized">$0.00</strong>
+        </div>
+      </div>
+
+      <!-- Header Controls -->
+      <div class="term-actions">
+        <button type="button" class="btn btn-outline btn-xs" id="syncLiveBtn" title="Sync real-world spot prices">
+          <span id="syncIcon">↻</span> <span class="hide-md" data-i18n="syncPrices">Sync Live</span>
+        </button>
+        <button type="button" class="btn btn-primary btn-xs" id="openWalletBtn">
+          <span>💰</span> <span data-i18n="walletBtn">Balance</span>
+        </button>
+        <button type="button" class="pill-btn" id="bdtToggleBtn" title="Show BDT equivalent (৳120/$)">$ USD</button>
+        <button type="button" class="pill-btn" id="termLangBtn" title="Toggle English / Bangla">EN</button>
+        <button type="button" class="pill-btn" id="soundToggleBtn" title="Toggle sound effects">🔊</button>
+        <button type="button" class="pill-btn" id="termThemeBtn" title="Toggle Light/Dark">☀</button>
+        <div class="user-pill">
+          <span class="user-dot"></span>
+          <span id="navUsername">trader</span>
+        </div>
+        <button type="button" class="btn btn-danger-ghost btn-xs" id="logoutBtn" data-i18n="logout">Logout</button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Trading Workspace -->
+    <main class="workspace-grid" id="workspaceGrid">
+      <!-- LEFT PANEL: MARKET WATCHLIST & SCREENER -->
+      <aside class="panel market-panel active-mobile-panel" data-mobile-panel="market">
+        <div class="panel-head">
+          <span class="panel-title" data-i18n="marketsTitle">MARKETS</span>
+          <span class="live-pill"><span class="pulse-dot"></span> LIVE</span>
+        </div>
+
+        <div class="search-box">
+          <input type="search" id="marketSearchInput" placeholder="Search ticker or name..." autocomplete="off" />
+        </div>
+
+        <div class="cat-tabs" id="catTabs">
+          <button type="button" class="cat-tab active" data-cat="all" data-i18n="catAll">All</button>
+          <button type="button" class="cat-tab" data-cat="watch">★</button>
+          <button type="button" class="cat-tab" data-cat="stock" data-i18n="catStocks">Stocks</button>
+          <button type="button" class="cat-tab" data-cat="crypto" data-i18n="catCrypto">Crypto</button>
+          <button type="button" class="cat-tab" data-cat="etf">ETF</button>
+          <button type="button" class="cat-tab" data-cat="bd">DSE</button>
+        </div>
+
+        <div class="market-list" id="marketList"></div>
+      </aside>
+
+      <!-- CENTER PANEL: CHART + POSITIONS / ORDERS / HISTORY / ANALYTICS / LEADERBOARD -->
+      <section class="center-column">
+        <!-- Chart Panel -->
+        <div class="panel chart-panel" data-mobile-panel="chart">
+          <div class="asset-header">
+            <div class="asset-identity">
+              <div class="asset-avatar" id="selAvatar">AAPL</div>
+              <div>
+                <div class="asset-sym-row">
+                  <h2 id="selSymbol">AAPL</h2>
+                  <span class="sector-badge" id="selSector">Consumer Tech</span>
+                  <span class="source-badge" id="selSource">SIM ENGINE</span>
+                  <button type="button" class="star-btn" id="selWatchBtn" title="Toggle Watchlist">☆</button>
+                </div>
+                <div class="asset-fullname" id="selName">Apple Inc.</div>
+              </div>
+            </div>
+
+            <div class="asset-price-block">
+              <div class="asset-price mono" id="selPrice">$0.00</div>
+              <div class="asset-change mono" id="selChange">+0.00 (+0.00%)</div>
+            </div>
+
+            <div class="asset-metrics hide-sm">
+              <div><span data-i18n="high24">24H HIGH</span><strong class="mono" id="selHigh">—</strong></div>
+              <div><span data-i18n="low24">24H LOW</span><strong class="mono" id="selLow">—</strong></div>
+              <div><span data-i18n="vol24">24H VOL</span><strong class="mono" id="selVol">—</strong></div>
+              <div><span data-i18n="mcap">MCAP</span><strong class="mono" id="selMcap">—</strong></div>
+            </div>
+          </div>
+
+          <!-- Chart Controls -->
+          <div class="chart-toolbar">
+            <div class="toolbar-group" id="chartTypeGroup">
+              <button type="button" class="tool-chip active" data-chart-type="candle" data-i18n="candles">Candles</button>
+              <button type="button" class="tool-chip" data-chart-type="area" data-i18n="area">Area</button>
+            </div>
+            <div class="toolbar-group" id="timeframeGroup">
+              <button type="button" class="tool-chip" data-tf="1m">1m</button>
+              <button type="button" class="tool-chip active" data-tf="5m">5m</button>
+              <button type="button" class="tool-chip" data-tf="15m">15m</button>
+              <button type="button" class="tool-chip" data-tf="1H">1H</button>
+              <button type="button" class="tool-chip" data-tf="1D">1D</button>
+            </div>
+            <div class="toolbar-group">
+              <button type="button" class="tool-chip active" id="toggleMa7Btn">MA7</button>
+              <button type="button" class="tool-chip active" id="toggleMa25Btn">MA25</button>
+              <button type="button" class="tool-chip active" id="toggleVolBtn">Vol</button>
+            </div>
+          </div>
+
+          <!-- OHLCV Crosshair Readout -->
+          <div class="ohlcv-bar mono" id="ohlcvBar">
+            <span>O <b id="ohlcO">—</b></span>
+            <span>H <b id="ohlcH">—</b></span>
+            <span>L <b id="ohlcL">—</b></span>
+            <span>C <b id="ohlcC">—</b></span>
+            <span>V <b id="ohlcV">—</b></span>
+            <span class="pos-banner" id="chartPosBanner" hidden></span>
+          </div>
+
+          <!-- Canvas Chart -->
+          <div class="canvas-stage" id="canvasStage">
+            <canvas id="priceCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Bottom Workspace Tabs -->
+        <div class="panel ledger-panel" data-mobile-panel="portfolio">
+          <div class="ledger-tabs">
+            <button type="button" class="ledger-tab active" data-tab="positions">
+              <span data-i18n="tabPositions">Positions</span> <span class="count-badge" id="cntPositions">0</span>
+            </button>
+            <button type="button" class="ledger-tab" data-tab="orders">
+              <span data-i18n="tabOrders">Open Orders</span> <span class="count-badge" id="cntOrders">0</span>
+            </button>
+            <button type="button" class="ledger-tab" data-tab="history">
+              <span data-i18n="tabHistory">Trade History</span>
+            </button>
+            <button type="button" class="ledger-tab" data-tab="analytics">
+              <span data-i18n="tabAnalytics">Analytics</span>
+            </button>
+            <button type="button" class="ledger-tab" data-tab="leaderboard">
+              <span data-i18n="tabLeaderboard">🏆 Leaderboard</span>
+            </button>
+          </div>
+
+          <!-- Tab: Positions -->
+          <div class="ledger-pane" id="pane-positions">
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="colAsset">Asset</th>
+                    <th class="num" data-i18n="colQty">Shares</th>
+                    <th class="num" data-i18n="colAvg">Avg Cost</th>
+                    <th class="num" data-i18n="colLive">Live Price</th>
+                    <th class="num" data-i18n="colValue">Value</th>
+                    <th class="num" data-i18n="colPnl">Unrealized P&amp;L</th>
+                    <th data-i18n="colRisk">SL / TP</th>
+                    <th class="num" data-i18n="colActions">Quick Trade</th>
+                  </tr>
+                </thead>
+                <tbody id="positionsTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tab: Open Orders -->
+          <div class="ledger-pane" id="pane-orders" hidden>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Asset</th>
+                    <th>Side</th>
+                    <th>Type</th>
+                    <th class="num">Qty</th>
+                    <th class="num">Target Price</th>
+                    <th class="num">Live Price</th>
+                    <th class="num">Est. Total</th>
+                    <th class="num">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="openOrdersTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tab: Trade History -->
+          <div class="ledger-pane" id="pane-history" hidden>
+            <div class="history-toolbar">
+              <div class="filter-pills">
+                <button type="button" class="tool-chip active" data-hist-filter="ALL">All</button>
+                <button type="button" class="tool-chip" data-hist-filter="BUY">Buys</button>
+                <button type="button" class="tool-chip" data-hist-filter="SELL">Sells</button>
+                <button type="button" class="tool-chip" data-hist-filter="DEPOSIT">Wallet</button>
+              </div>
+              <button type="button" class="btn btn-outline btn-xs" id="exportCsvBtn">⬇ Export CSV</button>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Asset</th>
+                    <th>Side / Type</th>
+                    <th class="num">Qty</th>
+                    <th class="num">Exec Price</th>
+                    <th class="num">Total</th>
+                    <th class="num">Realized P&amp;L</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tab: Analytics -->
+          <div class="ledger-pane" id="pane-analytics" hidden>
+            <div class="analytics-grid">
+              <div class="analytics-card">
+                <div class="analytics-head">
+                  <span data-i18n="equityCurve">PORTFOLIO EQUITY CURVE</span>
+                  <strong class="mono" id="analyticsReturnBadge">0.00%</strong>
+                </div>
+                <div class="equity-canvas-wrap">
+                  <canvas id="equityCanvas"></canvas>
+                </div>
+              </div>
+              <div class="analytics-card">
+                <div class="analytics-head">
+                  <span data-i18n="perfStats">PERFORMANCE &amp; ALLOCATION</span>
+                </div>
+                <div class="perf-kpis">
+                  <div><span>Total Return</span><strong class="mono" id="statReturn">$0.00</strong></div>
+                  <div><span>Win Rate</span><strong class="mono" id="statWinRate">0%</strong></div>
+                  <div><span>Trades Filled</span><strong class="mono" id="statTotalTrades">0</strong></div>
+                  <div><span>Closed Sells</span><strong class="mono" id="statClosedSells">0</strong></div>
+                </div>
+                <div class="alloc-bars" id="allocBars"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab: Multiplayer Leaderboard -->
+          <div class="ledger-pane" id="pane-leaderboard" hidden>
+            <div class="history-toolbar">
+              <span class="muted-sm" data-i18n="leaderboardSub">Live multiplayer rankings across all traders in Neon PostgreSQL</span>
+              <button type="button" class="btn btn-outline btn-xs" id="refreshLeaderboardBtn">↻ Refresh</button>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Trader</th>
+                    <th class="num">Total Equity</th>
+                    <th class="num">Return %</th>
+                    <th class="num">Realized P&amp;L</th>
+                    <th class="num">Trades</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboardTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: ORDER TICKET -->
+      <aside class="panel ticket-panel" data-mobile-panel="trade">
+        <div class="panel-head">
+          <span class="panel-title" data-i18n="orderTicket">ORDER TICKET</span>
+          <span class="ticket-symbol-tag mono" id="ticketSymbolTag">AAPL</span>
+        </div>
+
+        <div class="side-switch">
+          <button type="button" class="side-btn buy active" id="sideBuyBtn" data-i18n="buySide">BUY</button>
+          <button type="button" class="side-btn sell" id="sideSellBtn" data-i18n="sellSide">SELL</button>
+        </div>
+
+        <div class="order-type-switch">
+          <button type="button" class="otype-btn active" id="typeMarketBtn" data-i18n="marketOrder">Market</button>
+          <button type="button" class="otype-btn" id="typeLimitBtn" data-i18n="limitOrder">Limit</button>
+        </div>
+
+        <form id="orderForm" class="ticket-form">
+          <!-- Limit Price Field -->
+          <div class="t-field" id="limitPriceWrap" hidden>
+            <div class="t-label-row">
+              <label for="orderLimitPrice" data-i18n="limitPriceLabel">Limit Price (USD)</label>
+              <div class="mini-chips">
+                <button type="button" class="mini-chip" data-lim-pct="-0.02">-2%</button>
+                <button type="button" class="mini-chip" data-lim-pct="-0.005">-0.5%</button>
+                <button type="button" class="mini-chip" data-lim-pct="0">Spot</button>
+                <button type="button" class="mini-chip" data-lim-pct="0.02">+2%</button>
+              </div>
+            </div>
+            <input id="orderLimitPrice" type="number" step="any" min="0.0001" placeholder="0.00" class="mono" />
+          </div>
+
+          <!-- Input Mode: Shares vs USD Amount -->
+          <div class="t-field">
+            <div class="t-label-row">
+              <label for="orderInputVal" id="orderInputLabel" data-i18n="sharesLabel">Quantity (Shares)</label>
+              <div class="mode-pills">
+                <button type="button" class="mode-pill active" id="modeQtyBtn">Shares</button>
+                <button type="button" class="mode-pill" id="modeUsdBtn">$ USD</button>
+              </div>
+            </div>
+            <input id="orderInputVal" type="number" step="any" min="0.0001" value="1" class="mono big-input" required />
+            <div class="alloc-chips">
+              <button type="button" class="alloc-chip" data-alloc="0.10">10%</button>
+              <button type="button" class="alloc-chip" data-alloc="0.25">25%</button>
+              <button type="button" class="alloc-chip" data-alloc="0.50">50%</button>
+              <button type="button" class="alloc-chip" data-alloc="1.00">MAX</button>
+            </div>
+          </div>
+
+          <!-- Optional SL / TP for Market Buy -->
+          <div class="sltp-box" id="ticketSlTpBox">
+            <div class="sltp-head">
+              <span data-i18n="riskProtection">Risk Protection (Optional)</span>
+            </div>
+            <div class="sltp-inputs">
+              <div>
+                <label for="ticketSl">Stop-Loss ($)</label>
+                <input id="ticketSl" type="number" step="any" min="0.0001" placeholder="Optional" class="mono" />
+              </div>
+              <div>
+                <label for="ticketTp">Take-Profit ($)</label>
+                <input id="ticketTp" type="number" step="any" min="0.0001" placeholder="Optional" class="mono" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Order Summary -->
+          <div class="order-summary">
+            <div class="sum-row">
+              <span data-i18n="estShares">Est. Shares</span>
+              <strong class="mono" id="sumShares">1.0000</strong>
+            </div>
+            <div class="sum-row">
+              <span data-i18n="execPrice">Exec. Price</span>
+              <strong class="mono" id="sumPrice">$0.00</strong>
+            </div>
+            <div class="sum-row">
+              <span data-i18n="estTotal">Est. Total</span>
+              <strong class="mono" id="sumTotal">$0.00</strong>
+            </div>
+            <div class="sum-row">
+              <span id="sumAvailLabel" data-i18n="availCash">Available Cash</span>
+              <strong class="mono" id="sumAvail">$0.00</strong>
+            </div>
+            <div class="sum-row">
+              <span data-i18n="feeLabel">Paper Fee</span>
+              <strong class="mono pos">$0.00</strong>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-emerald btn-lg btn-block" id="submitOrderBtn">
+            BUY AAPL
+          </button>
+        </form>
+
+        <!-- Current Holding Mini Card -->
+        <div class="holding-mini" id="holdingMini" hidden>
+          <div class="holding-mini-head">
+            <span>YOUR POSITION</span>
+            <strong class="mono" id="holdMiniQty">0 shares</strong>
+          </div>
+          <div class="holding-mini-grid">
+            <div><span>Avg Entry</span><b class="mono" id="holdMiniAvg">$0.00</b></div>
+            <div><span>Unrealized</span><b class="mono" id="holdMiniPnl">$0.00</b></div>
+          </div>
+          <div class="holding-mini-actions">
+            <button type="button" class="btn btn-danger-ghost btn-xs" id="quickSellHalfBtn">Sell 50%</button>
+            <button type="button" class="btn btn-danger-ghost btn-xs" id="quickSellAllBtn">Close 100%</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav" id="mobileNav" aria-label="Mobile sections">
+      <button type="button" class="mnav-btn active" data-mob-target="market">📊 Market</button>
+      <button type="button" class="mnav-btn" data-mob-target="chart">📈 Chart</button>
+      <button type="button" class="mnav-btn" data-mob-target="trade">⚡ Trade</button>
+      <button type="button" class="mnav-btn" data-mob-target="portfolio">💼 Portfolio</button>
+    </nav>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       MODALS: WALLET / BALANCE & SL/TP
+  ══════════════════════════════════════════════════════ -->
+  <div class="modal-backdrop" id="walletModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle">
+      <div class="modal-head">
+        <h3 id="walletModalTitle" data-i18n="walletTitle">Demo Wallet &amp; Account Controls</h3>
+        <button type="button" class="pill-btn" id="closeWalletBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc" data-i18n="walletDesc">
+          Adjust your virtual cash balance anytime or reset your entire portfolio for a fresh trading run.
+        </p>
+
+        <div class="field-group">
+          <label for="walletAmountInput" data-i18n="setCashLabel">Set Cash Balance (USD)</label>
+          <div class="inline-form">
+            <input id="walletAmountInput" type="number" step="0.01" min="0" placeholder="10000" class="mono" />
+            <button type="button" class="btn btn-primary" id="saveBalanceBtn" data-i18n="updateBtn">Update</button>
+          </div>
+          <div class="preset-row">
+            <button type="button" class="alloc-chip" data-preset-bal="1000">$1,000</button>
+            <button type="button" class="alloc-chip" data-preset-bal="10000">$10,000</button>
+            <button type="button" class="alloc-chip" data-preset-bal="50000">$50,000</button>
+            <button type="button" class="alloc-chip" data-preset-bal="100000">$100,000</button>
+          </div>
+        </div>
+
+        <hr class="modal-sep" />
+
+        <div class="reset-box">
+          <div>
+            <strong data-i18n="resetTitle">Reset Entire Portfolio</strong>
+            <p class="muted-sm" data-i18n="resetDesc">Clears all open positions, pending orders &amp; trade history and restarts with fresh cash.</p>
+          </div>
+          <button type="button" class="btn btn-danger" id="resetAccountBtn" data-i18n="resetBtn">Reset Account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="slTpModal" hidden>
+    <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="slTpModalTitle">
+      <div class="modal-head">
+        <h3 id="slTpModalTitle">Edit SL / TP — <span id="slTpSym">AAPL</span></h3>
+        <button type="button" class="pill-btn" id="closeSlTpBtn">✕</button>
+      </div>
+      <form id="slTpForm" class="modal-body">
+        <div class="muted-sm" id="slTpCurrentInfo">Current Price: $0.00</div>
+        <div class="field-group">
+          <label for="modalSlInput">Stop-Loss Trigger Price ($)</label>
+          <input id="modalSlInput" type="number" step="any" min="0.0001" placeholder="Leave blank to remove" class="mono" />
+        </div>
+        <div class="field-group">
+          <label for="modalTpInput">Take-Profit Trigger Price ($)</label>
+          <input id="modalTpInput" type="number" step="any" min="0.0001" placeholder="Leave blank to remove" class="mono" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="clearSlTpBtn">Clear Both</button>
+          <button type="submit" class="btn btn-primary">Save Triggers</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="./market-client.js?v=20261203-1"></script>
+  <script src="./app.js?v=20261203-1"></script>
+</body>
+</html>

@@ -12,6 +12,10 @@
     "api/chess-*.js": {
       "maxDuration": 60,
       "memory": 512
+    },
+    "api/stock*.js": {
+      "maxDuration": 30,
+      "memory": 512
     }
   },
   "crons": [
