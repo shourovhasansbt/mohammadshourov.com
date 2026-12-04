@@ -12,15 +12,8 @@
   const STORAGE_THEME_KEY = 'chess_tracker_theme';
   const STORAGE_CACHE_KEY = 'chess_tracker_sheet_cache_v2';
 
-  const TIERS = [
-    { id: 'A', label: 'Tier A', range: '2000+', min: 2000, max: Infinity },
-    { id: 'B', label: 'Tier B', range: '1500 – 1999', min: 1500, max: 1999 },
-    { id: 'C', label: 'Tier C', range: '1000 – 1499', min: 1000, max: 1499 },
-    { id: 'D', label: 'Tier D', range: '500 – 999', min: 500, max: 999 },
-    { id: 'E', label: 'Tier E', range: 'Under 500', min: -Infinity, max: 499 },
-  ];
-  const TIER_ORDER = { A: 0, B: 1, C: 2, D: 3, E: 4 };
-  const PREVIEW_LIMIT = 40;
+  const DEFAULT_MAX_TIER_IDX = 38; // Tier A (0: 2000+) .. Tier Z (25: 750-799) .. Tier 39 (38: 100-149)
+  const PREVIEW_LIMIT = 25;
 
   const state = {
     players: [],
@@ -33,6 +26,7 @@
     moveFilter: 'all',
     search: '',
     expandAll: false,
+    tierMapVisible: true,
     expandedTiers: new Set(),
     adminPasscode: localStorage.getItem(STORAGE_PASSCODE_KEY) || '',
     busy: false,
@@ -53,17 +47,9 @@
     fmtLoserBtn: document.getElementById('fmtLoserBtn'),
     activeDateLabel: document.getElementById('activeDateLabel'),
     fmtSyncedStat: document.getElementById('fmtSyncedStat'),
+    tierMapSummary: document.getElementById('tierMapSummary'),
+    tierMapToggleBtn: document.getElementById('tierMapToggleBtn'),
     tierCardsGrid: document.getElementById('tierCardsGrid'),
-    tierCountA: document.getElementById('tierCountA'),
-    tierCountB: document.getElementById('tierCountB'),
-    tierCountC: document.getElementById('tierCountC'),
-    tierCountD: document.getElementById('tierCountD'),
-    tierCountE: document.getElementById('tierCountE'),
-    tierMovesA: document.getElementById('tierMovesA'),
-    tierMovesB: document.getElementById('tierMovesB'),
-    tierMovesC: document.getElementById('tierMovesC'),
-    tierMovesD: document.getElementById('tierMovesD'),
-    tierMovesE: document.getElementById('tierMovesE'),
     searchInput: document.getElementById('searchInput'),
     moveAllBtn: document.getElementById('moveAllBtn'),
     movePromotedBtn: document.getElementById('movePromotedBtn'),
@@ -97,26 +83,65 @@
     historyTableBody: document.getElementById('historyTableBody'),
   };
 
-  function getTierForRating(rating) {
+  /**
+   * 0 -> Tier A (2000+)
+   * 1 -> Tier B (1950-1999)
+   * ...
+   * 25 -> Tier Z (750-799)
+   * 26 -> Tier 27 (700-749)
+   * ...
+   * 38 -> Tier 39 (100-149)
+   */
+  function getTierIndex(rating) {
     if (rating === null || rating === undefined || Number.isNaN(Number(rating))) return null;
-    const n = Number(rating);
-    if (n >= 2000) return 'A';
-    if (n >= 1500) return 'B';
-    if (n >= 1000) return 'C';
-    if (n >= 500) return 'D';
-    return 'E';
+    const n = Math.floor(Number(rating));
+    if (n >= 2000) return 0;
+    return Math.floor((1999 - n) / 50) + 1;
+  }
+
+  function tierIdFromIndex(idx) {
+    if (idx === null || idx === undefined) return null;
+    return idx < 26 ? String.fromCharCode(65 + idx) : String(idx + 1);
+  }
+
+  function tierRangeFromIndex(idx) {
+    if (idx === 0) return '2000+';
+    const min = 2000 - 50 * idx;
+    const max = min + 49;
+    return `${min}–${max}`;
+  }
+
+  function tierBandClass(idx) {
+    if (idx === 0) return 'tier-band-0';
+    if (idx <= 5) return 'tier-band-1';
+    if (idx <= 10) return 'tier-band-2';
+    if (idx <= 20) return 'tier-band-3';
+    if (idx <= 25) return 'tier-band-4';
+    return 'tier-band-5';
+  }
+
+  function getTierInfo(rating) {
+    const idx = getTierIndex(rating);
+    if (idx === null) return null;
+    return {
+      idx,
+      id: tierIdFromIndex(idx),
+      label: `Tier ${tierIdFromIndex(idx)}`,
+      range: tierRangeFromIndex(idx),
+      bandClass: tierBandClass(idx),
+    };
   }
 
   function getTierMove(currRating, delta) {
-    const currTier = getTierForRating(currRating);
-    if (!currTier || typeof delta !== 'number') return null;
+    const currIdx = getTierIndex(currRating);
+    if (currIdx === null || typeof delta !== 'number') return null;
     const prevRating = currRating - delta;
-    const prevTier = getTierForRating(prevRating);
-    if (!prevTier || prevTier === currTier) return null;
+    const prevIdx = getTierIndex(prevRating);
+    if (prevIdx === null || prevIdx === currIdx) return null;
     return {
-      type: TIER_ORDER[currTier] < TIER_ORDER[prevTier] ? 'promoted' : 'demoted',
-      from: prevTier,
-      to: currTier,
+      type: currIdx < prevIdx ? 'promoted' : 'demoted',
+      from: tierIdFromIndex(prevIdx),
+      to: tierIdFromIndex(currIdx),
       prevRating,
     };
   }
@@ -194,14 +219,14 @@
     return `<span class="delta-badge delta-flat" title="${tip}">0</span>`;
   }
 
-  function formatTierMoveHtml(tier, move) {
-    if (!tier) return '<span class="rating-empty">—</span>';
-    const badge = `<span class="tier-badge tier-badge-${tier}">TIER ${tier}</span>`;
+  function formatTierMoveHtml(tierInfo, move) {
+    if (!tierInfo) return '<span class="rating-empty">—</span>';
+    const badge = `<span class="tier-badge ${tierInfo.bandClass}">TIER ${escapeHtml(tierInfo.id)}</span>`;
     if (!move) return badge;
     if (move.type === 'promoted') {
-      return `${badge}<span class="promo-pill promo-up" title="Promoted from ${move.prevRating} (Tier ${move.from})">⬆ Promoted ${move.from} → ${move.to}</span>`;
+      return `${badge}<span class="promo-pill promo-up" title="Promoted from ${move.prevRating} (Tier ${escapeHtml(move.from)})">⬆ ${escapeHtml(move.from)} → ${escapeHtml(move.to)}</span>`;
     }
-    return `${badge}<span class="promo-pill promo-down" title="Demoted from ${move.prevRating} (Tier ${move.from})">⬇ Demoted ${move.from} → ${move.to}</span>`;
+    return `${badge}<span class="promo-pill promo-down" title="Demoted from ${move.prevRating} (Tier ${escapeHtml(move.from)})">⬇ ${escapeHtml(move.from)} → ${escapeHtml(move.to)}</span>`;
   }
 
   function formatOtherFormatsHtml(p, activeFmt) {
@@ -213,8 +238,8 @@
 
     return `<div class="other-fmt-wrap">${others
       .map((o) => {
-        const t = getTierForRating(o.rating);
-        const val = o.rating !== null && o.rating !== undefined ? `${o.rating} (${t})` : '—';
+        const ti = getTierInfo(o.rating);
+        const val = ti ? `${o.rating} (${ti.id})` : '—';
         return `<span class="other-pill">${o.tag}: <strong>${val}</strong></span>`;
       })
       .join('')}</div>`;
@@ -278,55 +303,70 @@
 
   function buildFormatTierData() {
     const keys = formatKeySet(state.format);
-    const buckets = { A: [], B: [], C: [], D: [], E: [] };
-    const promoInTier = { A: 0, B: 0, C: 0, D: 0, E: 0 };
-    const demoInTier = { A: 0, B: 0, C: 0, D: 0, E: 0 };
+    const buckets = new Map();
+    const promoInTier = new Map();
+    const demoInTier = new Map();
+    let maxIdx = DEFAULT_MAX_TIER_IDX;
     let totalPromoted = 0;
     let totalDemoted = 0;
     let totalRated = 0;
 
     for (const p of state.players) {
       const rating = p[keys.rating];
-      const tier = getTierForRating(rating);
-      if (!tier) continue;
+      const tierInfo = getTierInfo(rating);
+      if (!tierInfo) continue;
       totalRated += 1;
+      if (tierInfo.idx > maxIdx) maxIdx = tierInfo.idx;
 
+      if (!buckets.has(tierInfo.id)) buckets.set(tierInfo.id, []);
       const delta = p[keys.delta];
       const move = getTierMove(rating, delta);
+
       if (move) {
         if (move.type === 'promoted') {
           totalPromoted += 1;
-          promoInTier[tier] += 1;
+          promoInTier.set(tierInfo.id, (promoInTier.get(tierInfo.id) || 0) + 1);
         } else {
           totalDemoted += 1;
-          demoInTier[tier] += 1;
+          demoInTier.set(tierInfo.id, (demoInTier.get(tierInfo.id) || 0) + 1);
         }
       }
 
-      buckets[tier].push({
+      buckets.get(tierInfo.id).push({
         player: p,
         rating,
         rank: p[keys.rank],
         rankDelta: p[keys.rankDelta],
         delta,
-        tier,
+        tierInfo,
         move,
       });
     }
 
-    for (const tid of ['A', 'B', 'C', 'D', 'E']) {
-      buckets[tid].sort(
+    const tierCatalog = [];
+    for (let i = 0; i <= maxIdx; i += 1) {
+      const id = tierIdFromIndex(i);
+      const list = buckets.get(id) || [];
+      list.sort(
         (a, b) =>
           (a.rank ?? 999999) - (b.rank ?? 999999) ||
           b.rating - a.rating ||
           a.player.username.localeCompare(b.player.username)
       );
+      tierCatalog.push({
+        idx: i,
+        id,
+        label: `Tier ${id}`,
+        range: tierRangeFromIndex(i),
+        bandClass: tierBandClass(i),
+        list,
+        promoCount: promoInTier.get(id) || 0,
+        demoCount: demoInTier.get(id) || 0,
+      });
     }
 
     return {
-      buckets,
-      promoInTier,
-      demoInTier,
+      tierCatalog,
       totalPromoted,
       totalDemoted,
       totalRated,
@@ -356,7 +396,7 @@
     btn.title = `Click to view @${item.username} history`;
   }
 
-  function renderHeaderAndSummary(tierData) {
+  function renderHeaderAndTierGrid(tierData) {
     const fmts = state.summary?.formats || {};
     els.tabCountRapid.textContent = fmts.rapid?.ratedCount ?? '—';
     els.tabCountBlitz.textContent = fmts.blitz?.ratedCount ?? '—';
@@ -387,34 +427,35 @@
       els.lastSyncDot.className = 'dot ok';
     }
 
-    const countEls = {
-      A: els.tierCountA,
-      B: els.tierCountB,
-      C: els.tierCountC,
-      D: els.tierCountD,
-      E: els.tierCountE,
-    };
-    const moveEls = {
-      A: els.tierMovesA,
-      B: els.tierMovesB,
-      C: els.tierMovesC,
-      D: els.tierMovesD,
-      E: els.tierMovesE,
-    };
+    const totalTiers = tierData.tierCatalog.length;
+    const lastTier = tierData.tierCatalog[totalTiers - 1];
+    els.tierMapSummary.textContent =
+      `${state.format.toUpperCase()}: ${totalTiers} Tiers (A 2000+ → Z 750–799 → 27–${lastTier.id}) · Click any tier to filter`;
 
-    for (const tid of ['A', 'B', 'C', 'D', 'E']) {
-      countEls[tid].textContent = `${tierData.buckets[tid].length} players`;
-      const pCount = tierData.promoInTier[tid];
-      const dCount = tierData.demoInTier[tid];
-      if (pCount || dCount) {
-        const parts = [];
-        if (pCount) parts.push(`<span class="hl-up">⬆ ${pCount} promoted</span>`);
-        if (dCount) parts.push(`<span class="hl-down">⬇ ${dCount} demoted</span>`);
-        moveEls[tid].innerHTML = parts.join(' · ');
-      } else {
-        moveEls[tid].textContent = state.selectedTier === tid ? 'Showing this tier' : 'Click to filter';
-      }
-    }
+    els.tierCardsGrid.hidden = !state.tierMapVisible;
+    els.tierMapToggleBtn.textContent = state.tierMapVisible ? 'Hide Tier Grid' : 'Show Tier Grid';
+
+    els.tierCardsGrid.innerHTML = tierData.tierCatalog
+      .map((t) => {
+        const selectedClass = state.selectedTier === t.id ? ' is-selected' : '';
+        const emptyClass = t.list.length === 0 ? ' is-empty' : '';
+        const movesHtml =
+          (t.promoCount ? `<span class="hl-up">⬆${t.promoCount}</span>` : '') +
+          (t.demoCount ? `<span class="hl-down">⬇${t.demoCount}</span>` : '');
+        return `
+          <button type="button" class="tier-card${selectedClass}${emptyClass}" data-tier="${escapeHtml(t.id)}" title="${escapeHtml(t.label)} (${escapeHtml(t.range)})">
+            <div class="tier-card-top">
+              <span class="tier-badge ${t.bandClass}">TIER ${escapeHtml(t.id)}</span>
+              <span class="tier-range">${escapeHtml(t.range)}</span>
+            </div>
+            <div class="tier-card-bottom">
+              <strong class="tier-card-count">${t.list.length}</strong>
+              <span class="tier-card-moves">${movesHtml}</span>
+            </div>
+          </button>
+        `;
+      })
+      .join('');
 
     els.movePromotedBtn.textContent = `⬆ Promoted (${tierData.totalPromoted})`;
     els.moveDemotedBtn.textContent = `⬇ Demoted (${tierData.totalDemoted})`;
@@ -466,7 +507,7 @@
         </td>
         <td class="col-num"><span class="rating-val">${entry.rating}</span></td>
         <td class="col-delta">${formatDeltaHtml(entry.delta, p.deltaRefDate)}</td>
-        <td class="col-move">${formatTierMoveHtml(entry.tier, entry.move)}</td>
+        <td class="col-move">${formatTierMoveHtml(entry.tierInfo, entry.move)}</td>
         <td class="col-other">${formatOtherFormatsHtml(p, state.format)}</td>
         <td class="col-sync">
           <span style="display:inline-flex;align-items:center;gap:6px;">
@@ -488,15 +529,18 @@
     }
 
     const tierData = buildFormatTierData();
-    renderHeaderAndSummary(tierData);
+    renderHeaderAndTierGrid(tierData);
 
-    const activeTiers = state.selectedTier === 'all' ? TIERS : TIERS.filter((t) => t.id === state.selectedTier);
+    const activeTiers =
+      state.selectedTier === 'all'
+        ? tierData.tierCatalog
+        : tierData.tierCatalog.filter((t) => t.id === state.selectedTier);
     const hasNarrowFilter = Boolean(state.search.trim()) || state.moveFilter !== 'all' || state.selectedTier !== 'all';
 
     let visibleCount = 0;
     const htmlSections = activeTiers
       .map((tierDef) => {
-        let list = tierData.buckets[tierDef.id].filter(matchesFilters);
+        let list = tierDef.list.filter(matchesFilters);
 
         if (state.moveFilter === 'gainers') {
           list = [...list].sort((a, b) => b.delta - a.delta);
@@ -506,14 +550,13 @@
 
         visibleCount += list.length;
 
-        if (list.length === 0 && (state.search.trim() || state.moveFilter !== 'all')) {
+        // Hide empty tiers unless explicitly selected by clicking that single tier card
+        if (list.length === 0 && state.selectedTier !== tierDef.id) {
           return '';
         }
 
         const isExpanded = state.expandAll || hasNarrowFilter || state.expandedTiers.has(tierDef.id);
         const shown = isExpanded ? list : list.slice(0, PREVIEW_LIMIT);
-        const promoCount = tierData.promoInTier[tierDef.id];
-        const demoCount = tierData.demoInTier[tierDef.id];
 
         const rowsHtml = shown.length
           ? shown.map((entry, idx) => buildTierRowHtml(entry, idx)).join('')
@@ -523,25 +566,25 @@
           list.length > PREVIEW_LIMIT
             ? `
               <div class="tier-expand-bar">
-                <span class="muted-hint">Showing ${shown.length} of ${list.length} players in ${tierDef.label}</span>
-                <button type="button" class="btn btn-outline btn-sm tier-expand-btn" data-tier="${tierDef.id}">
-                  ${isExpanded ? `Collapse to top ${PREVIEW_LIMIT}` : `Show all ${list.length} players in ${tierDef.label} ↓`}
+                <span class="muted-hint">Showing ${shown.length} of ${list.length} players in ${escapeHtml(tierDef.label)}</span>
+                <button type="button" class="btn btn-outline btn-sm tier-expand-btn" data-tier="${escapeHtml(tierDef.id)}">
+                  ${isExpanded ? `Collapse to top ${PREVIEW_LIMIT}` : `Show all ${list.length} players in ${escapeHtml(tierDef.label)} ↓`}
                 </button>
               </div>
             `
             : '';
 
         return `
-          <section class="tier-section" data-tier="${tierDef.id}">
+          <section class="tier-section" data-tier="${escapeHtml(tierDef.id)}">
             <div class="tier-section-head">
               <div class="tier-section-title">
-                <span class="tier-badge tier-badge-${tierDef.id}">${tierDef.label.toUpperCase()}</span>
-                <h2>${tierDef.range}</h2>
+                <span class="tier-badge ${tierDef.bandClass}">${escapeHtml(tierDef.label.toUpperCase())}</span>
+                <h2>${escapeHtml(tierDef.range)}</h2>
                 <span class="muted-hint">(${list.length} player${list.length === 1 ? '' : 's'})</span>
               </div>
               <div class="tier-section-meta">
-                ${promoCount ? `<span class="move-chip move-chip-promo">⬆ ${promoCount} Promoted</span>` : ''}
-                ${demoCount ? `<span class="move-chip move-chip-demo">⬇ ${demoCount} Demoted</span>` : ''}
+                ${tierDef.promoCount ? `<span class="move-chip move-chip-promo">⬆ ${tierDef.promoCount} Promoted</span>` : ''}
+                ${tierDef.demoCount ? `<span class="move-chip move-chip-demo">⬇ ${tierDef.demoCount} Demoted</span>` : ''}
               </div>
             </div>
             <div class="tier-table-scroll">
@@ -668,18 +711,19 @@
     }
   }
 
-  function formatHistoryCell(rating, delta, prevRating) {
-    if (rating === null || rating === undefined) return '<span class="rating-empty">—</span>';
-    const tier = getTierForRating(rating);
-    const prevTier = prevRating !== null && prevRating !== undefined ? getTierForRating(prevRating) : null;
+  function formatHistoryCell(rating, prevRating) {
+    const ti = getTierInfo(rating);
+    if (!ti) return '<span class="rating-empty">—</span>';
+    const prevIdx = prevRating !== null && prevRating !== undefined ? getTierIndex(prevRating) : null;
     let moveTag = '';
-    if (prevTier && prevTier !== tier) {
+    if (prevIdx !== null && prevIdx !== ti.idx) {
+      const prevId = tierIdFromIndex(prevIdx);
       moveTag =
-        TIER_ORDER[tier] < TIER_ORDER[prevTier]
-          ? `<span class="promo-pill promo-up">⬆ ${prevTier}→${tier}</span>`
-          : `<span class="promo-pill promo-down">⬇ ${prevTier}→${tier}</span>`;
+        ti.idx < prevIdx
+          ? `<span class="promo-pill promo-up">⬆ ${escapeHtml(prevId)}→${escapeHtml(ti.id)}</span>`
+          : `<span class="promo-pill promo-down">⬇ ${escapeHtml(prevId)}→${escapeHtml(ti.id)}</span>`;
     }
-    return `<span class="tier-badge tier-badge-${tier}">${tier}</span>${moveTag}`;
+    return `<span class="tier-badge ${ti.bandClass}">${escapeHtml(ti.id)}</span>${moveTag}`;
   }
 
   async function openPlayerHistory(username) {
@@ -698,9 +742,12 @@
       const p = data.player;
       const history = data.history || [];
 
+      const rT = getTierInfo(p.rapidRating)?.id || '—';
+      const bT = getTierInfo(p.blitzRating)?.id || '—';
+      const buT = getTierInfo(p.bulletRating)?.id || '—';
+
       els.historyModalTitle.textContent = p.displayName || p.username;
-      els.historySubtitle.textContent =
-        `@${p.username} · Tiers: R ${getTierForRating(p.rapidRating) || '—'} · B ${getTierForRating(p.blitzRating) || '—'} · Bu ${getTierForRating(p.bulletRating) || '—'}`;
+      els.historySubtitle.textContent = `@${p.username} · Tiers: R ${rT} · B ${bT} · Bu ${buT}`;
 
       const avatarHref = safeHttpUrl(p.avatarUrl);
       if (avatarHref) {
@@ -727,11 +774,11 @@
             <tr>
               <td><strong>${escapeHtml(row.snapshotDate)}</strong></td>
               <td class="col-num">${row.rapidRating ?? '—'} ${formatDeltaHtml(row.rapidDelta, '')}</td>
-              <td>${formatHistoryCell(row.rapidRating, row.rapidDelta, prevRapid)}</td>
+              <td>${formatHistoryCell(row.rapidRating, prevRapid)}</td>
               <td class="col-num">${row.blitzRating ?? '—'} ${formatDeltaHtml(row.blitzDelta, '')}</td>
-              <td>${formatHistoryCell(row.blitzRating, row.blitzDelta, prevBlitz)}</td>
+              <td>${formatHistoryCell(row.blitzRating, prevBlitz)}</td>
               <td class="col-num">${row.bulletRating ?? '—'} ${formatDeltaHtml(row.bulletDelta, '')}</td>
-              <td>${formatHistoryCell(row.bulletRating, row.bulletDelta, prevBullet)}</td>
+              <td>${formatHistoryCell(row.bulletRating, prevBullet)}</td>
               <td class="col-sync">${escapeHtml(formatDhakaTime(row.syncedAt))}</td>
             </tr>
           `;
@@ -762,10 +809,14 @@
 
   function exportActiveCsv() {
     const tierData = buildFormatTierData();
-    const activeTiers = state.selectedTier === 'all' ? TIERS : TIERS.filter((t) => t.id === state.selectedTier);
+    const activeTiers =
+      state.selectedTier === 'all'
+        ? tierData.tierCatalog
+        : tierData.tierCatalog.filter((t) => t.id === state.selectedTier);
     const headers = [
       'Format',
       'Tier',
+      'Tier Range',
       'Tier #',
       'Global Format Rank',
       'Rank Change',
@@ -780,11 +831,12 @@
 
     const csvRows = [];
     for (const tierDef of activeTiers) {
-      const list = tierData.buckets[tierDef.id].filter(matchesFilters);
+      const list = tierDef.list.filter(matchesFilters);
       list.forEach((entry, idx) => {
         csvRows.push([
           state.format.toUpperCase(),
-          entry.tier,
+          entry.tierInfo.id,
+          entry.tierInfo.range,
           idx + 1,
           entry.rank ?? '',
           entry.rankDelta ?? '',
@@ -799,7 +851,7 @@
       });
     }
 
-    downloadCsv(`chess-${state.format}-tiers-${state.activeDate || 'export'}.csv`, headers, csvRows);
+    downloadCsv(`chess-${state.format}-50pt-tiers-${state.activeDate || 'export'}.csv`, headers, csvRows);
   }
 
   function exportHistoryCsv() {
@@ -809,13 +861,13 @@
     const rows = (history || []).map((h) => [
       h.snapshotDate,
       h.rapidRating ?? '',
-      getTierForRating(h.rapidRating) ?? '',
+      getTierInfo(h.rapidRating)?.id ?? '',
       h.rapidDelta ?? '',
       h.blitzRating ?? '',
-      getTierForRating(h.blitzRating) ?? '',
+      getTierInfo(h.blitzRating)?.id ?? '',
       h.blitzDelta ?? '',
       h.bulletRating ?? '',
-      getTierForRating(h.bulletRating) ?? '',
+      getTierInfo(h.bulletRating)?.id ?? '',
       h.bulletDelta ?? '',
     ]);
     downloadCsv(`chess-tier-history-${player.username}.csv`, headers, rows);
@@ -879,6 +931,7 @@
       const fmt = tab.dataset.format;
       if (!fmt || state.format === fmt) return;
       state.format = fmt;
+      state.selectedTier = 'all';
       state.expandedTiers.clear();
       document.querySelectorAll('.format-tab').forEach((t) => {
         const active = t.dataset.format === fmt;
@@ -889,14 +942,16 @@
     });
   });
 
+  els.tierMapToggleBtn.addEventListener('click', () => {
+    state.tierMapVisible = !state.tierMapVisible;
+    render();
+  });
+
   els.tierCardsGrid.addEventListener('click', (e) => {
     const card = e.target.closest('.tier-card');
     if (!card) return;
     const tid = card.dataset.tier;
     state.selectedTier = state.selectedTier === tid ? 'all' : tid;
-    document.querySelectorAll('.tier-card').forEach((c) => {
-      c.classList.toggle('is-selected', c.dataset.tier === state.selectedTier);
-    });
     render();
   });
 
@@ -905,7 +960,6 @@
       state.moveFilter = btn.dataset.move || 'all';
       if (state.moveFilter === 'all') {
         state.selectedTier = 'all';
-        document.querySelectorAll('.tier-card').forEach((c) => c.classList.remove('is-selected'));
       }
       document.querySelectorAll('.pill-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
       render();

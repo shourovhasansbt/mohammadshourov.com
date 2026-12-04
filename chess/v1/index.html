@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chess.com Tier Rankings (v1) — Rapid · Blitz · Bullet</title>
-  <meta name="description" content="Chess.com Bangladeshi player Tier rankings (Tier A 2000+, B 1500-1999, C 1000-1499, D 500-999, E <500) across Rapid, Blitz, and Bullet with promotions, demotions, and daily rank changes." />
+  <title>Chess.com Tier Rankings (v1) — 50-Point Tiers A–Z &amp; 27+</title>
+  <meta name="description" content="Chess.com Bangladeshi player 50-point Tier rankings (Tier A 2000+, B 1950-1999, ..., Z 750-799, 27 700-749...) across Rapid, Blitz, and Bullet with promotions, demotions, and daily rank changes." />
   <link rel="icon" type="image/png" href="https://shourov.top/shourovtop1.png" />
-  <link rel="stylesheet" href="./style.css?v=20261205-1" />
+  <link rel="stylesheet" href="./style.css?v=20261205-2" />
 </head>
 <body>
   <div class="page-shell">
@@ -19,7 +19,7 @@
           <span class="brand-icon" aria-hidden="true">🏆</span>
           <div>
             <h1>Chess.com Tier Rankings <span class="version-pill">v1</span></h1>
-            <p class="subtitle">Tiers A–E by Format · Daily Rank Changes · Promotions &amp; Demotions</p>
+            <p class="subtitle">50-Pt Tiers: A (2000+) → Z (750–799) → 27, 28… · Separate for Rapid, Blitz &amp; Bullet</p>
           </div>
         </div>
       </div>
@@ -75,52 +75,13 @@
       </div>
     </section>
 
-    <!-- 5 Tier Cards Strip (A - E) -->
-    <section class="tier-cards-grid" id="tierCardsGrid" aria-label="Tier breakdown">
-      <button type="button" class="tier-card tier-A" data-tier="A">
-        <div class="tier-card-top">
-          <span class="tier-badge tier-badge-A">TIER A</span>
-          <span class="tier-range">2000+</span>
-        </div>
-        <strong class="tier-card-count" id="tierCountA">—</strong>
-        <span class="tier-card-moves" id="tierMovesA">Click to filter</span>
-      </button>
-
-      <button type="button" class="tier-card tier-B" data-tier="B">
-        <div class="tier-card-top">
-          <span class="tier-badge tier-badge-B">TIER B</span>
-          <span class="tier-range">1500 – 1999</span>
-        </div>
-        <strong class="tier-card-count" id="tierCountB">—</strong>
-        <span class="tier-card-moves" id="tierMovesB">Click to filter</span>
-      </button>
-
-      <button type="button" class="tier-card tier-C" data-tier="C">
-        <div class="tier-card-top">
-          <span class="tier-badge tier-badge-C">TIER C</span>
-          <span class="tier-range">1000 – 1499</span>
-        </div>
-        <strong class="tier-card-count" id="tierCountC">—</strong>
-        <span class="tier-card-moves" id="tierMovesC">Click to filter</span>
-      </button>
-
-      <button type="button" class="tier-card tier-D" data-tier="D">
-        <div class="tier-card-top">
-          <span class="tier-badge tier-badge-D">TIER D</span>
-          <span class="tier-range">500 – 999</span>
-        </div>
-        <strong class="tier-card-count" id="tierCountD">—</strong>
-        <span class="tier-card-moves" id="tierMovesD">Click to filter</span>
-      </button>
-
-      <button type="button" class="tier-card tier-E" data-tier="E">
-        <div class="tier-card-top">
-          <span class="tier-badge tier-badge-E">TIER E</span>
-          <span class="tier-range">Under 500</span>
-        </div>
-        <strong class="tier-card-count" id="tierCountE">—</strong>
-        <span class="tier-card-moves" id="tierMovesE">Click to filter</span>
-      </button>
+    <!-- Dynamic 50-Point Tier Selector Matrix (A..Z, 27, 28...) -->
+    <section class="tier-map-wrap" aria-label="Tier breakdown">
+      <div class="tier-map-head">
+        <span class="tier-map-title" id="tierMapSummary">Tiers A–Z &amp; 27+ (50 pts each) · Click any tier to filter</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="tierMapToggleBtn">Hide Tier Grid</button>
+      </div>
+      <div class="tier-cards-grid" id="tierCardsGrid"></div>
     </section>
 
     <!-- Toolbar -->
@@ -242,6 +203,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=20261205-1"></script>
+  <script src="./app.js?v=20261205-2"></script>
 </body>
 </html>
