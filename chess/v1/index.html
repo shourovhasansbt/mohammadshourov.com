@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess.com Tier Rankings (v1) — Rapid · Blitz · Bullet</title>
+  <meta name="description" content="Chess.com Bangladeshi player Tier rankings (Tier A 2000+, B 1500-1999, C 1000-1499, D 500-999, E <500) across Rapid, Blitz, and Bullet with promotions, demotions, and daily rank changes." />
+  <link rel="icon" type="image/png" href="https://shourov.top/shourovtop1.png" />
+  <link rel="stylesheet" href="./style.css?v=20261205-1" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-group">
+        <a href="../../" class="back-link" title="Back to mohammadshourov.com">← Portfolio</a>
+        <a href="../" class="back-link" title="Back to Classic Excel Sheet">📊 Classic Sheet</a>
+        <div class="brand-title">
+          <span class="brand-icon" aria-hidden="true">🏆</span>
+          <div>
+            <h1>Chess.com Tier Rankings <span class="version-pill">v1</span></h1>
+            <p class="subtitle">Tiers A–E by Format · Daily Rank Changes · Promotions &amp; Demotions</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="sync-pill" id="lastSyncPill" title="Latest database sync status">
+          <span class="dot" id="lastSyncDot"></span>
+          <span id="lastSyncText">Loading sync status…</span>
+        </div>
+        <button type="button" class="btn btn-ghost" id="themeToggleBtn" title="Switch Light / Dark Theme">
+          ☀ Light Mode
+        </button>
+        <button type="button" class="btn btn-outline" id="adminToggleBtn">
+          🔒 Admin Unlock
+        </button>
+      </div>
+    </header>
+
+    <!-- Format Tabs + Format Movers Bar -->
+    <section class="format-bar" aria-label="Chess format selector">
+      <div class="format-tabs" role="tablist" aria-label="Rating Format">
+        <button type="button" class="format-tab is-active" data-format="rapid" role="tab" aria-selected="true">
+          <span class="fmt-name">⚡ Rapid</span>
+          <span class="fmt-count" id="tabCountRapid">—</span>
+        </button>
+        <button type="button" class="format-tab" data-format="blitz" role="tab" aria-selected="false">
+          <span class="fmt-name">🔥 Blitz</span>
+          <span class="fmt-count" id="tabCountBlitz">—</span>
+        </button>
+        <button type="button" class="format-tab" data-format="bullet" role="tab" aria-selected="false">
+          <span class="fmt-name">🚀 Bullet</span>
+          <span class="fmt-count" id="tabCountBullet">—</span>
+        </button>
+      </div>
+
+      <div class="format-highlights">
+        <div class="hl-item">
+          <span class="hl-label">#1 Leader</span>
+          <button type="button" class="hl-btn" id="fmtLeaderBtn" disabled>—</button>
+        </div>
+        <div class="hl-item">
+          <span class="hl-label hl-up">▲ Top Gainer</span>
+          <button type="button" class="hl-btn" id="fmtGainerBtn" disabled>—</button>
+        </div>
+        <div class="hl-item">
+          <span class="hl-label hl-down">▼ Top Loser</span>
+          <button type="button" class="hl-btn" id="fmtLoserBtn" disabled>—</button>
+        </div>
+        <div class="hl-item">
+          <span class="hl-label">Synced (<span id="activeDateLabel">—</span>)</span>
+          <strong class="hl-val" id="fmtSyncedStat">—</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 Tier Cards Strip (A - E) -->
+    <section class="tier-cards-grid" id="tierCardsGrid" aria-label="Tier breakdown">
+      <button type="button" class="tier-card tier-A" data-tier="A">
+        <div class="tier-card-top">
+          <span class="tier-badge tier-badge-A">TIER A</span>
+          <span class="tier-range">2000+</span>
+        </div>
+        <strong class="tier-card-count" id="tierCountA">—</strong>
+        <span class="tier-card-moves" id="tierMovesA">Click to filter</span>
+      </button>
+
+      <button type="button" class="tier-card tier-B" data-tier="B">
+        <div class="tier-card-top">
+          <span class="tier-badge tier-badge-B">TIER B</span>
+          <span class="tier-range">1500 – 1999</span>
+        </div>
+        <strong class="tier-card-count" id="tierCountB">—</strong>
+        <span class="tier-card-moves" id="tierMovesB">Click to filter</span>
+      </button>
+
+      <button type="button" class="tier-card tier-C" data-tier="C">
+        <div class="tier-card-top">
+          <span class="tier-badge tier-badge-C">TIER C</span>
+          <span class="tier-range">1000 – 1499</span>
+        </div>
+        <strong class="tier-card-count" id="tierCountC">—</strong>
+        <span class="tier-card-moves" id="tierMovesC">Click to filter</span>
+      </button>
+
+      <button type="button" class="tier-card tier-D" data-tier="D">
+        <div class="tier-card-top">
+          <span class="tier-badge tier-badge-D">TIER D</span>
+          <span class="tier-range">500 – 999</span>
+        </div>
+        <strong class="tier-card-count" id="tierCountD">—</strong>
+        <span class="tier-card-moves" id="tierMovesD">Click to filter</span>
+      </button>
+
+      <button type="button" class="tier-card tier-E" data-tier="E">
+        <div class="tier-card-top">
+          <span class="tier-badge tier-badge-E">TIER E</span>
+          <span class="tier-range">Under 500</span>
+        </div>
+        <strong class="tier-card-count" id="tierCountE">—</strong>
+        <span class="tier-card-moves" id="tierMovesE">Click to filter</span>
+      </button>
+    </section>
+
+    <!-- Toolbar -->
+    <section class="toolbar" aria-label="Tier table controls">
+      <div class="toolbar-left">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Search player name or @username…"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="filter-pills" role="group" aria-label="Movement filters">
+          <button type="button" class="pill-btn is-active" data-move="all" id="moveAllBtn">All Tiers</button>
+          <button type="button" class="pill-btn pill-promo" data-move="promoted" id="movePromotedBtn">⬆ Promoted (0)</button>
+          <button type="button" class="pill-btn pill-demo" data-move="demoted" id="moveDemotedBtn">⬇ Demoted (0)</button>
+          <button type="button" class="pill-btn" data-move="gainers" id="moveGainersBtn">▲ Gainers</button>
+          <button type="button" class="pill-btn" data-move="losers" id="moveLosersBtn">▼ Losers</button>
+        </div>
+
+        <button type="button" class="btn btn-ghost" id="showAllToggleBtn" title="Expand or collapse long tier tables">
+          ⇕ Expand All
+        </button>
+        <button type="button" class="btn btn-ghost" id="refreshBtn" title="Reload latest ratings from database">
+          ↻ Refresh
+        </button>
+        <button type="button" class="btn btn-ghost" id="exportCsvBtn" title="Export active format tier list as CSV">
+          ⬇ Export CSV
+        </button>
+      </div>
+
+      <div class="toolbar-right" id="adminControls" hidden>
+        <button type="button" class="btn btn-accent" id="syncAllBtn">⚡ Sync All Now</button>
+      </div>
+    </section>
+
+    <!-- Status Banner -->
+    <div class="status-banner" id="statusBanner" hidden role="status" aria-live="polite">
+      <span id="statusBannerText"></span>
+      <button type="button" class="banner-close" id="statusBannerClose" aria-label="Dismiss">✕</button>
+    </div>
+
+    <!-- Tier Sections Container -->
+    <main class="tiers-stack" id="tiersContainer" aria-live="polite">
+      <div class="loading-box">Loading Chess.com Tier Rankings from database…</div>
+    </main>
+
+    <footer class="page-footer">
+      <span id="footerSummary">0 rated players</span>
+      <span class="muted-hint">Same shared database as mohammadshourov.com/chess/ · Click any player row for daily Tier &amp; rating history</span>
+    </footer>
+  </div>
+
+  <!-- Admin Passcode Modal -->
+  <div class="modal-backdrop" id="passcodeModal" hidden>
+    <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="passcodeModalTitle">
+      <div class="modal-head">
+        <h2 id="passcodeModalTitle">Admin Unlock</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="passcodeCloseBtn">✕</button>
+      </div>
+      <form id="passcodeForm">
+        <p class="modal-desc">Enter your Admin Passcode (same passcode as main sheet) to run manual sync.</p>
+        <input
+          type="password"
+          id="passcodeInput"
+          placeholder="Admin passcode"
+          autocomplete="current-password"
+          required
+        />
+        <p class="error-text" id="passcodeError" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="passcodeCancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="passcodeSubmitBtn">Unlock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Player History Modal -->
+  <div class="modal-backdrop" id="historyModal" hidden>
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+      <div class="modal-head">
+        <div class="history-player-head">
+          <img id="historyAvatar" class="avatar-lg" alt="" hidden />
+          <div id="historyAvatarFallback" class="avatar-fallback avatar-lg"></div>
+          <div>
+            <h2 id="historyModalTitle">Player Tier History</h2>
+            <p class="muted-hint" id="historySubtitle"></p>
+          </div>
+        </div>
+        <div class="history-head-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="historyCsvBtn">⬇ Export History CSV</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="historyCloseBtn">✕</button>
+        </div>
+      </div>
+
+      <div class="history-scroll">
+        <table class="tier-table tier-table-compact">
+          <thead>
+            <tr>
+              <th>Date (Dhaka)</th>
+              <th class="col-num">Rapid</th>
+              <th>Tier / Move</th>
+              <th class="col-num">Blitz</th>
+              <th>Tier / Move</th>
+              <th class="col-num">Bullet</th>
+              <th>Tier / Move</th>
+              <th>Synced At</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody">
+            <tr><td colspan="8" class="empty-cell">Loading history…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js?v=20261205-1"></script>
+</body>
+</html>
