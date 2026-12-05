@@ -8,6 +8,7 @@ const {
 } = require('../lib/chess-db');
 const { parseUsernamesInput, fetchPlayerBundle, sleep } = require('../lib/chess-api');
 const { getDimondReport } = require('../lib/chess-dimond');
+const { getDailyMatchDataset, collectMatchesBatch, getMultiDateMatchPanel } = require('../lib/chess-data');
 const { handlePreflight, readJsonBody, isAdminAuthorized } = require('../lib/chess-http');
 
 const MAX_ADD_PER_REQUEST = 30;
@@ -104,6 +105,19 @@ async function handleGet(req, res) {
     const targetDate = url.searchParams.get('date');
     const report = await getDimondReport(targetDate);
     return res.status(200).json(report);
+  }
+
+  if (url.searchParams.get('data') === '1') {
+    res.setHeader('Cache-Control', 'no-store');
+    const fromDate = url.searchParams.get('from');
+    const toDate = url.searchParams.get('to');
+    if (fromDate || toDate) {
+      const panel = await getMultiDateMatchPanel(fromDate, toDate);
+      return res.status(200).json(panel);
+    }
+    const targetDate = url.searchParams.get('date');
+    const dataset = await getDailyMatchDataset(targetDate);
+    return res.status(200).json(dataset);
   }
 
   if (username) {
@@ -258,6 +272,17 @@ module.exports = async function handler(req, res) {
     }
 
     const body = await readJsonBody(req);
+    const action = String(body.action || 'add').toLowerCase();
+
+    if (action === 'collect_matches') {
+      const result = await collectMatchesBatch({
+        date: body.date,
+        usernames: body.usernames,
+        forceRefresh: Boolean(body.forceRefresh),
+      });
+      return res.status(200).json(result);
+    }
+
     const auth = isAdminAuthorized(req, body);
     if (!auth.configured) {
       return res.status(500).json({
@@ -272,7 +297,6 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    const action = String(body.action || 'add').toLowerCase();
     if (action === 'verify') {
       return res.status(200).json({ ok: true, authorized: true });
     }

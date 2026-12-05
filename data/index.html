@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Match Dataset Extractor — Daily Match Counts by Date | mohammadshourov.com</title>
+  <meta name="description" content="Research dataset extractor for daily Chess.com match counts across all tracked Bangladeshi players by Asia/Dhaka date. Export CSV, JSON, TSV, and multi-day panel matrices." />
+  <link rel="icon" type="image/png" href="https://shourov.top/shourovtop1.png" />
+  <link rel="stylesheet" href="./style.css?v=20261205-1" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-group">
+        <a href="../" class="back-link" title="Back to mohammadshourov.com">← Portfolio</a>
+        <a href="../chess/" class="back-link" title="Full Rating Sheet">📊 Full Sheet</a>
+        <a href="../chess/v1/" class="back-link" title="50-Pt Tier Rankings">🏆 Tier v1</a>
+        <a href="../dimond/" class="back-link" title="Diamond Squad Tracker">💎 Diamond</a>
+        <div class="brand-title">
+          <span class="brand-icon" aria-hidden="true">📑</span>
+          <div>
+            <h1>Match Dataset Extractor</h1>
+            <p class="subtitle">Per-Date Total Matches Played · All Tracked Players (Asia/Dhaka) · Research Export</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="sync-pill" id="statusPill" title="Dataset collection coverage for selected date">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusPillText">Loading dataset…</span>
+        </div>
+        <button type="button" class="btn btn-ghost" id="themeToggleBtn" title="Switch Light / Dark Theme">
+          ☀ Light Sheet
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Strip -->
+    <section class="meta-strip" aria-label="Dataset summary">
+      <div class="meta-cell">
+        <span class="stat-label">Dataset Date (Dhaka)</span>
+        <strong class="stat-value" id="statDate">—</strong>
+        <span class="stat-sub" id="statCoverage">—</span>
+      </div>
+      <div class="meta-cell">
+        <span class="stat-label">Total Matches Played (Σ)</span>
+        <strong class="stat-value" id="statTotalMatches">—</strong>
+        <span class="stat-sub" id="statArchiveHint">—</span>
+      </div>
+      <div class="meta-cell">
+        <span class="stat-label">Active Players (≥ 1 Match)</span>
+        <strong class="stat-value" id="statActivePlayers">—</strong>
+        <span class="stat-sub" id="statZeroPlayers">—</span>
+      </div>
+      <div class="meta-cell">
+        <span class="stat-label">Mean / SD (All N)</span>
+        <strong class="stat-value stat-value-sm" id="statMeanSd">—</strong>
+        <span class="stat-sub" id="statActiveMean">—</span>
+      </div>
+      <div class="meta-cell">
+        <span class="stat-label">Most Active Player</span>
+        <strong class="stat-value stat-value-sm" id="statTopPlayer">—</strong>
+        <span class="stat-sub" id="statMedianMax">—</span>
+      </div>
+    </section>
+
+    <!-- Date & Export Toolbar -->
+    <section class="toolbar" aria-label="Date selector and dataset export">
+      <div class="toolbar-left">
+        <div class="date-controls">
+          <button type="button" class="btn btn-ghost btn-sm" id="prevDayBtn" title="Previous day">◀</button>
+          <label class="date-field">
+            <span class="muted-hint">Date:</span>
+            <input type="date" id="dateInput" />
+          </label>
+          <button type="button" class="btn btn-ghost btn-sm" id="nextDayBtn" title="Next day">▶</button>
+          <button type="button" class="btn btn-outline btn-sm" id="todayBtn">Today</button>
+          <button type="button" class="btn btn-outline btn-sm" id="yesterdayBtn">Yesterday</button>
+        </div>
+
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Filter by @username or name…"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="filter-pills" role="group" aria-label="Activity filters">
+          <button type="button" class="pill-btn is-active" data-filter="all">All (<span id="countAll">0</span>)</button>
+          <button type="button" class="pill-btn" data-filter="played">Played ≥1 (<span id="countPlayed">0</span>)</button>
+          <button type="button" class="pill-btn" data-filter="zero">Zero 0 (<span id="countZero">0</span>)</button>
+        </div>
+      </div>
+
+      <div class="toolbar-right">
+        <button type="button" class="btn btn-accent" id="collectBtn" title="Collect missing/fresh match counts from Chess.com">
+          ↻ Fetch Live Date
+        </button>
+        <button type="button" class="btn btn-primary" id="exportCsvBtn" title="Download single-date dataset as CSV">
+          ⬇ Export CSV
+        </button>
+        <button type="button" class="btn btn-outline" id="exportJsonBtn" title="Download structured JSON with descriptive statistics">
+          ⬇ JSON
+        </button>
+        <button type="button" class="btn btn-outline" id="copyTsvBtn" title="Copy username & matches as Tab-Separated Values for Excel/R/SPSS">
+          📋 Copy TSV
+        </button>
+        <button type="button" class="btn btn-outline" id="multiDayBtn" title="Export a multi-day research matrix CSV">
+          📅 Multi-Day CSV
+        </button>
+      </div>
+    </section>
+
+    <!-- Saved Dates Quick Bar -->
+    <section class="saved-dates-bar" id="savedDatesBar" hidden aria-label="Dates stored in database">
+      <span class="muted-hint">Dates in DB:</span>
+      <div class="saved-dates-chips" id="savedDatesChips"></div>
+    </section>
+
+    <!-- Live Collection Progress Panel -->
+    <section class="progress-panel" id="collectProgressPanel" hidden aria-live="polite">
+      <div class="progress-head">
+        <span id="collectProgressText">Preparing collection…</span>
+        <div class="progress-actions">
+          <button type="button" class="btn btn-outline btn-xs" id="pauseResumeBtn">⏸ Pause</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="stopCollectBtn">✕ Stop</button>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="collectProgressFill" style="width: 0%;"></div>
+      </div>
+    </section>
+
+    <!-- Descriptive Statistics Card for Research Paper -->
+    <section class="stats-panel" aria-label="Research paper descriptive statistics">
+      <div class="stats-panel-head">
+        <div>
+          <strong>Research Descriptive Statistics</strong>
+          <span class="muted-hint" id="statsScopeHint">(Full collected cohort on selected date)</span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-xs" id="copyStatsBtn">📋 Copy Stats Summary</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-kv"><span>Sample N (Collected)</span><strong id="dsCollected">—</strong></div>
+        <div class="stat-kv"><span>Active Players (≥1)</span><strong id="dsActive">—</strong></div>
+        <div class="stat-kv"><span>Zero Matches (0)</span><strong id="dsZero">—</strong></div>
+        <div class="stat-kv"><span>Total Matches (Σ)</span><strong id="dsSum">—</strong></div>
+        <div class="stat-kv"><span>Mean ± SD (All)</span><strong id="dsMeanAll">—</strong></div>
+        <div class="stat-kv"><span>Mean ± SD (Active)</span><strong id="dsMeanActive">—</strong></div>
+        <div class="stat-kv"><span>Median / IQR (Active)</span><strong id="dsMedianIqr">—</strong></div>
+        <div class="stat-kv"><span>Range (Min – Max)</span><strong id="dsRange">—</strong></div>
+      </div>
+    </section>
+
+    <!-- Status Banner -->
+    <div class="status-banner" id="statusBanner" hidden role="status" aria-live="polite">
+      <span id="statusBannerText"></span>
+      <button type="button" class="banner-close" id="statusBannerClose" aria-label="Dismiss">✕</button>
+    </div>
+
+    <!-- Clean Match-Only Data Table -->
+    <main class="sheet-card">
+      <div class="sheet-scroll">
+        <table class="excel-table" id="dataTable">
+          <thead>
+            <tr>
+              <th class="col-idx">#</th>
+              <th class="col-user sortable" data-sort="username">Username <span class="sort-ind"></span></th>
+              <th class="col-name sortable" data-sort="displayName">Player Name <span class="sort-ind"></span></th>
+              <th class="col-date">Date (Dhaka)</th>
+              <th class="col-matches sortable is-sorted" data-sort="matches">Matches Played <span class="sort-ind">▼</span></th>
+              <th class="col-source sortable" data-sort="source">Source <span class="sort-ind"></span></th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody">
+            <tr>
+              <td colspan="6" class="empty-cell">Loading match dataset from database…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <footer class="sheet-footer">
+        <span id="rowCountFooter">0 rows</span>
+        <span class="muted-hint">Times use Asia/Dhaka (UTC+6) · Selecting a new date automatically collects &amp; caches Chess.com monthly archives for instant reuse.</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Multi-Day Panel Export Modal -->
+  <div class="modal-backdrop" id="multiDayModal" hidden>
+    <div class="modal-card modal-md" role="dialog" aria-modal="true" aria-labelledby="multiDayTitle">
+      <div class="modal-head">
+        <div>
+          <h2 id="multiDayTitle">Multi-Day Research Panel Export</h2>
+          <p class="muted-hint">Export match counts across a date range for statistical analysis (Excel, Python, R, SPSS).</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="multiDayCloseBtn">✕</button>
+      </div>
+
+      <div class="modal-form-grid">
+        <label class="field-col">
+          <span>From Date (Dhaka)</span>
+          <input type="date" id="rangeFromInput" />
+        </label>
+        <label class="field-col">
+          <span>To Date (Dhaka)</span>
+          <input type="date" id="rangeToInput" />
+        </label>
+      </div>
+
+      <div class="panel-note" id="multiDayStatusNote">
+        Pick a date range (max 62 days). Uncollected days appear empty in CSV until collected from the main date picker.
+      </div>
+
+      <div class="modal-actions-col">
+        <button type="button" class="btn btn-primary" id="downloadWideCsvBtn">
+          ⬇ Wide Matrix CSV (Players × Dates + Period Total)
+        </button>
+        <button type="button" class="btn btn-outline" id="downloadLongCsvBtn">
+          ⬇ Long / Tidy Panel CSV (username, date, matches_played)
+        </button>
+        <button type="button" class="btn btn-outline" id="downloadPanelJsonBtn">
+          ⬇ Structured Multi-Day JSON
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js?v=20261205-1"></script>
+</body>
+</html>
