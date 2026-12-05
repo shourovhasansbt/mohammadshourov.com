@@ -6,7 +6,7 @@
   <title>Diamond Squad — Chess.com Ratings &amp; Daily Match Tracker</title>
   <meta name="description" content="Live Chess.com Rapid, Blitz, Bullet, and Daily ratings plus today's matches played, wins, losses, and draws for the 12 Diamond Squad players." />
   <link rel="icon" type="image/png" href="https://shourov.top/shourovtop1.png" />
-  <link rel="stylesheet" href="./style.css?v=20261205-1" />
+  <link rel="stylesheet" href="./style.css?v=20261205-2" />
 </head>
 <body>
   <div class="page-shell">
@@ -39,8 +39,8 @@
     <!-- Summary Strip -->
     <section class="summary-strip" aria-label="Squad summary">
       <div class="stat-cell">
-        <span class="stat-label">Diamond Squad</span>
-        <strong class="stat-value" id="statSquadCount">12 Players</strong>
+        <span class="stat-label">Diamond Squad (12)</span>
+        <strong class="stat-value" id="statOnlineCount">—</strong>
         <span class="stat-sub" id="statActiveCount">— played on selected date</span>
       </div>
       <div class="stat-cell">
@@ -69,10 +69,18 @@
         </label>
         <button type="button" class="btn btn-outline btn-sm" id="todayBtn">Today</button>
         <button type="button" class="btn btn-outline btn-sm" id="yesterdayBtn">Yesterday</button>
+
+        <div class="sort-pills" role="group" aria-label="Sort by ranking">
+          <button type="button" class="pill-btn is-active" data-sort-preset="rapidRating">Rank: Rapid</button>
+          <button type="button" class="pill-btn" data-sort-preset="blitzRating">Blitz</button>
+          <button type="button" class="pill-btn" data-sort-preset="bulletRating">Bullet</button>
+          <button type="button" class="pill-btn" data-sort-preset="totalMatches">Matches</button>
+          <button type="button" class="pill-btn" data-sort-preset="lastOnline">Online</button>
+        </div>
       </div>
 
       <div class="toolbar-right">
-        <button type="button" class="btn btn-primary" id="refreshLiveBtn" title="Fetch latest ratings and games directly from Chess.com">
+        <button type="button" class="btn btn-primary" id="refreshLiveBtn" title="Fetch latest ratings, online status and games directly from Chess.com">
           ↻ Sync Live Now
         </button>
         <button type="button" class="btn btn-ghost" id="exportCsvBtn" title="Download table as Excel CSV">
@@ -93,8 +101,9 @@
         <table class="excel-table" id="dimondTable">
           <thead>
             <tr>
-              <th class="col-idx" data-sort="order" title="Squad order">#</th>
+              <th class="col-idx" title="Rank order">#</th>
               <th class="col-player sortable" data-sort="name">Player <span class="sort-ind"></span></th>
+              <th class="col-online sortable" data-sort="lastOnline" title="Online / Last Online on Chess.com">Online Status <span class="sort-ind"></span></th>
               <th class="col-num sortable" data-sort="rapidRating">Rapid <span class="sort-ind"></span></th>
               <th class="col-num sortable" data-sort="blitzRating">Blitz <span class="sort-ind"></span></th>
               <th class="col-num sortable" data-sort="bulletRating">Bullet <span class="sort-ind"></span></th>
@@ -109,14 +118,14 @@
           </thead>
           <tbody id="dimondTableBody">
             <tr>
-              <td colspan="12" class="empty-cell">Fetching live ratings &amp; today's matches from Chess.com…</td>
+              <td colspan="13" class="empty-cell">Fetching live ratings, online status &amp; today's matches from Chess.com…</td>
             </tr>
           </tbody>
         </table>
       </div>
       <footer class="sheet-footer">
         <span id="footerCount">12 players</span>
-        <span class="muted-hint">Click any player row to view every match played on the selected Dhaka date</span>
+        <span class="muted-hint">Active within 15m shows Online · Click any player row to view every match played on the selected Dhaka date</span>
       </footer>
     </main>
   </div>
@@ -159,6 +168,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=20261205-1"></script>
+  <script src="./app.js?v=20261205-2"></script>
 </body>
 </html>

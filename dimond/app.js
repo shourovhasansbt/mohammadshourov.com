@@ -9,7 +9,7 @@
       : 'https://mohammadshourovcom.vercel.app';
 
   const STORAGE_THEME_KEY = 'chess_tracker_theme';
-  const CACHE_PREFIX = 'chess_dimond_cache_v1_';
+  const CACHE_PREFIX = 'chess_dimond_cache_v2_';
 
   const state = {
     players: [],
@@ -17,7 +17,7 @@
     todayDhaka: getLocalDhakaDateString(),
     targetDate: getLocalDhakaDateString(),
     fetchedAt: null,
-    sortKey: 'totalMatches',
+    sortKey: 'rapidRating',
     sortDir: 'desc',
   };
 
@@ -25,7 +25,7 @@
     statusDot: document.getElementById('statusDot'),
     statusText: document.getElementById('statusText'),
     themeToggleBtn: document.getElementById('themeToggleBtn'),
-    statSquadCount: document.getElementById('statSquadCount'),
+    statOnlineCount: document.getElementById('statOnlineCount'),
     statActiveCount: document.getElementById('statActiveCount'),
     summaryDateLabel: document.getElementById('summaryDateLabel'),
     statTotalMatches: document.getElementById('statTotalMatches'),
@@ -99,6 +99,43 @@
     }).format(d);
   }
 
+  function formatDhakaDateTime(unixSec) {
+    if (!unixSec) return '—';
+    const d = new Date(unixSec * 1000);
+    if (Number.isNaN(d.getTime())) return '—';
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Dhaka',
+      month: 'short',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    }).format(d);
+  }
+
+  function formatRelativeOnline(lastOnlineSec) {
+    if (!lastOnlineSec) {
+      return { cls: 'is-offline', dotCls: '', label: 'Unknown', tip: 'No last_online timestamp' };
+    }
+    const diffSec = Math.max(0, Math.floor(Date.now() / 1000) - lastOnlineSec);
+    const diffMin = Math.floor(diffSec / 60);
+    const exactTip = `Last active: ${formatDhakaDateTime(lastOnlineSec)} (Dhaka)`;
+
+    if (diffMin <= 15) {
+      const txt = diffMin <= 2 ? 'Online now' : `Online · ${diffMin}m`;
+      return { cls: 'is-online', dotCls: 'ok', label: txt, tip: exactTip };
+    }
+    if (diffMin < 60) {
+      return { cls: 'is-recent', dotCls: 'warn', label: `${diffMin}m ago`, tip: exactTip };
+    }
+    const diffHours = Math.floor(diffMin / 60);
+    if (diffHours < 24) {
+      return { cls: 'is-offline', dotCls: '', label: `${diffHours}h ago`, tip: exactTip };
+    }
+    const diffDays = Math.floor(diffHours / 24);
+    return { cls: 'is-offline', dotCls: '', label: `${diffDays}d ago`, tip: exactTip };
+  }
+
   function applyTheme(theme) {
     const resolved = theme === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', resolved);
@@ -162,14 +199,15 @@
       const vb = b[key];
       const na = va === null || va === undefined ? null : Number(va);
       const nb = vb === null || vb === undefined ? null : Number(vb);
-      if (na === null && nb === null) return a.order - b.order;
+      if (na === null && nb === null) {
+        return (b.rapidRating ?? -1) - (a.rapidRating ?? -1) || a.order - b.order;
+      }
       if (na === null) return 1;
       if (nb === null) return -1;
       if (na === nb) {
         return (
-          b.totalMatches - a.totalMatches ||
-          b.wins - a.wins ||
           (b.rapidRating ?? -1) - (a.rapidRating ?? -1) ||
+          (b.blitzRating ?? -1) - (a.blitzRating ?? -1) ||
           a.order - b.order
         );
       }
@@ -188,14 +226,23 @@
         if (ind) ind.textContent = '';
       }
     });
+
+    document.querySelectorAll('.sort-pills .pill-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.sortPreset === state.sortKey);
+    });
   }
 
   function renderSummary() {
     const s = state.summary;
     if (!s) return;
 
-    els.statSquadCount.textContent = `${s.totalPlayers} Players`;
-    els.statActiveCount.textContent = `${s.activePlayersCount} played on ${state.targetDate}`;
+    const onlineNow = state.players.filter((p) => {
+      if (!p.lastOnline) return false;
+      return Math.floor(Date.now() / 1000) - p.lastOnline <= 15 * 60;
+    }).length;
+
+    els.statOnlineCount.textContent = `${onlineNow} Online Now`;
+    els.statActiveCount.textContent = `${s.activePlayersCount} of ${s.totalPlayers} played on ${state.targetDate}`;
 
     els.summaryDateLabel.textContent = state.targetDate;
     els.statTotalMatches.textContent = `${s.totalMatches} Matches`;
@@ -224,7 +271,7 @@
     const rows = getSortedPlayers();
 
     if (!rows.length) {
-      els.dimondTableBody.innerHTML = '<tr><td colspan="12" class="empty-cell">No player data available.</td></tr>';
+      els.dimondTableBody.innerHTML = '<tr><td colspan="13" class="empty-cell">No player data available.</td></tr>';
       els.footerCount.textContent = '0 players';
       return;
     }
@@ -240,10 +287,12 @@
         const titleBadge = p.title ? `<span class="title-badge">${escapeHtml(p.title)}</span>` : '';
         const winPct = p.winRate !== null && p.winRate !== undefined ? `<strong>${p.winRate}%</strong>` : '<span class="count-zero">—</span>';
         const bf = p.byFormat || {};
+        const onlineInfo = formatRelativeOnline(p.lastOnline);
+        const rankCls = idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : '';
 
         return `
           <tr class="player-row" data-username="${escapeHtml(p.username)}">
-            <td class="col-idx">${idx + 1}</td>
+            <td class="col-idx"><span class="rank-num-badge ${rankCls}">${idx + 1}</span></td>
             <td>
               <div class="player-cell">
                 ${avatarHtml}
@@ -257,6 +306,12 @@
                   </div>
                 </div>
               </div>
+            </td>
+            <td class="col-online">
+              <span class="online-badge ${onlineInfo.cls}" title="${escapeHtml(onlineInfo.tip)}">
+                <span class="dot ${onlineInfo.dotCls}"></span>
+                <span>${escapeHtml(onlineInfo.label)}</span>
+              </span>
             </td>
             <td class="col-num">${formatRatingCellHtml(p.rapidRating, p.rapidDelta, bf.rapid, p.deltaRefDate)}</td>
             <td class="col-num">${formatRatingCellHtml(p.blitzRating, p.blitzDelta, bf.blitz, p.deltaRefDate)}</td>
@@ -342,9 +397,11 @@
     const p = state.players.find((x) => x.username === username);
     if (!p) return;
 
+    const onlineInfo = formatRelativeOnline(p.lastOnline);
     els.gamesModal.hidden = false;
     els.gamesModalTitle.textContent = p.displayName || p.username;
-    els.modalSubtitle.textContent = `@${p.username} · ${p.totalMatches} match${p.totalMatches === 1 ? '' : 'es'} on ${state.targetDate} (${p.wins}W / ${p.losses}L / ${p.draws}D)`;
+    els.modalSubtitle.textContent =
+      `@${p.username} · ${onlineInfo.label} · ${p.totalMatches} match${p.totalMatches === 1 ? '' : 'es'} on ${state.targetDate} (${p.wins}W / ${p.losses}L / ${p.draws}D)`;
 
     const avatarHref = safeHttpUrl(p.avatarUrl);
     if (avatarHref) {
@@ -401,9 +458,11 @@
   function exportCsv() {
     const rows = getSortedPlayers();
     const headers = [
-      '#',
+      'Rank #',
       'Name',
       'Username',
+      'Online Status',
+      'Last Online (Dhaka)',
       'Date (Dhaka)',
       'Rapid Rating',
       'Blitz Rating',
@@ -425,11 +484,14 @@
     const wldText = (b) => (b && b.matches ? `${b.wins}W-${b.losses}L-${b.draws}D` : '0');
     const lines = [
       headers.map(csvCell).join(','),
-      ...rows.map((p, idx) =>
-        [
+      ...rows.map((p, idx) => {
+        const onlineInfo = formatRelativeOnline(p.lastOnline);
+        return [
           idx + 1,
           p.displayName,
           p.username,
+          onlineInfo.label,
+          formatDhakaDateTime(p.lastOnline),
           state.targetDate,
           p.rapidRating ?? '',
           p.blitzRating ?? '',
@@ -445,8 +507,8 @@
           wldText(p.byFormat?.bullet),
         ]
           .map(csvCell)
-          .join(',')
-      ),
+          .join(',');
+      }),
     ];
     const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -486,6 +548,14 @@
     els.dateInput.value = yest;
     hydrateCache(yest);
     loadDimond({ date: yest });
+  });
+
+  document.querySelectorAll('.sort-pills .pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.sortKey = btn.dataset.sortPreset || 'rapidRating';
+      state.sortDir = 'desc';
+      renderTable();
+    });
   });
 
   els.refreshLiveBtn.addEventListener('click', () => {
