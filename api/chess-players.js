@@ -7,6 +7,7 @@ const {
   getPlayersForSync,
 } = require('../lib/chess-db');
 const { parseUsernamesInput, fetchPlayerBundle, sleep } = require('../lib/chess-api');
+const { getDimondReport } = require('../lib/chess-dimond');
 const { handlePreflight, readJsonBody, isAdminAuthorized } = require('../lib/chess-http');
 
 const MAX_ADD_PER_REQUEST = 30;
@@ -80,7 +81,19 @@ function computeSummary(players, activeDate) {
 async function handleGet(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const username = url.searchParams.get('username');
+  const dimond = url.searchParams.get('dimond') === '1';
   const fresh = url.searchParams.get('fresh') === '1';
+
+  if (dimond) {
+    if (fresh) {
+      res.setHeader('Cache-Control', 'no-store');
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=60');
+    }
+    const targetDate = url.searchParams.get('date');
+    const report = await getDimondReport(targetDate);
+    return res.status(200).json(report);
+  }
 
   if (username) {
     res.setHeader('Cache-Control', 'no-store');

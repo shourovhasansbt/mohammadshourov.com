@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diamond Squad — Chess.com Ratings &amp; Daily Match Tracker</title>
+  <meta name="description" content="Live Chess.com Rapid, Blitz, Bullet, and Daily ratings plus today's matches played, wins, losses, and draws for the 12 Diamond Squad players." />
+  <link rel="icon" type="image/png" href="https://shourov.top/shourovtop1.png" />
+  <link rel="stylesheet" href="./style.css?v=20261205-1" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand-group">
+        <a href="../" class="back-link" title="Back to mohammadshourov.com">← Portfolio</a>
+        <a href="../chess/" class="back-link" title="Open Full BD Tracker">♟ Full Sheet</a>
+        <a href="../chess/v1/" class="back-link" title="Open Tier List v1">🏆 Tier v1</a>
+        <div class="brand-title">
+          <span class="brand-icon" aria-hidden="true">💎</span>
+          <div>
+            <h1>Diamond Squad Tracker</h1>
+            <p class="subtitle">12 Selected Players · Live Ratings &amp; Daily Match / Win / Loss Stats (Asia/Dhaka)</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="sync-pill" id="statusPill">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Loading live stats…</span>
+        </div>
+        <button type="button" class="btn btn-ghost" id="themeToggleBtn" title="Switch Light / Dark Sheet">
+          ☀ Light Sheet
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Strip -->
+    <section class="summary-strip" aria-label="Squad summary">
+      <div class="stat-cell">
+        <span class="stat-label">Diamond Squad</span>
+        <strong class="stat-value" id="statSquadCount">12 Players</strong>
+        <span class="stat-sub" id="statActiveCount">— played on selected date</span>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-label">Total Matches (<span id="summaryDateLabel">—</span>)</span>
+        <strong class="stat-value" id="statTotalMatches">—</strong>
+        <span class="stat-sub" id="statTotalWld">—</span>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-label">Most Active Today</span>
+        <strong class="stat-value" id="statMostActive">—</strong>
+        <span class="stat-sub" id="statMostActiveSub">—</span>
+      </div>
+      <div class="stat-cell">
+        <span class="stat-label">Format Leaders</span>
+        <strong class="stat-value stat-value-sm" id="statLeaders">—</strong>
+        <span class="stat-sub" id="statLeadersSub">Rapid · Blitz · Bullet</span>
+      </div>
+    </section>
+
+    <!-- Toolbar -->
+    <section class="toolbar" aria-label="Controls">
+      <div class="toolbar-left">
+        <label class="date-wrap" for="dateInput">
+          <span class="muted-hint">Date (Dhaka):</span>
+          <input type="date" id="dateInput" />
+        </label>
+        <button type="button" class="btn btn-outline btn-sm" id="todayBtn">Today</button>
+        <button type="button" class="btn btn-outline btn-sm" id="yesterdayBtn">Yesterday</button>
+      </div>
+
+      <div class="toolbar-right">
+        <button type="button" class="btn btn-primary" id="refreshLiveBtn" title="Fetch latest ratings and games directly from Chess.com">
+          ↻ Sync Live Now
+        </button>
+        <button type="button" class="btn btn-ghost" id="exportCsvBtn" title="Download table as Excel CSV">
+          ⬇ Export CSV
+        </button>
+      </div>
+    </section>
+
+    <!-- Error / Info Banner -->
+    <div class="alert-banner" id="alertBanner" hidden role="status">
+      <span id="alertBannerText"></span>
+      <button type="button" class="banner-close" id="alertBannerClose" aria-label="Dismiss">✕</button>
+    </div>
+
+    <!-- Excel-style Table -->
+    <main class="sheet-card">
+      <div class="sheet-scroll">
+        <table class="excel-table" id="dimondTable">
+          <thead>
+            <tr>
+              <th class="col-idx" data-sort="order" title="Squad order">#</th>
+              <th class="col-player sortable" data-sort="name">Player <span class="sort-ind"></span></th>
+              <th class="col-num sortable" data-sort="rapidRating">Rapid <span class="sort-ind"></span></th>
+              <th class="col-num sortable" data-sort="blitzRating">Blitz <span class="sort-ind"></span></th>
+              <th class="col-num sortable" data-sort="bulletRating">Bullet <span class="sort-ind"></span></th>
+              <th class="col-num sortable" data-sort="dailyRating">Daily <span class="sort-ind"></span></th>
+              <th class="col-stat sortable" data-sort="totalMatches" title="Total matches played on selected date">Matches <span class="sort-ind"></span></th>
+              <th class="col-stat sortable" data-sort="wins">Win <span class="sort-ind"></span></th>
+              <th class="col-stat sortable" data-sort="losses">Loss <span class="sort-ind"></span></th>
+              <th class="col-stat sortable" data-sort="draws">Draw <span class="sort-ind"></span></th>
+              <th class="col-stat sortable" data-sort="winRate">Win % <span class="sort-ind"></span></th>
+              <th class="col-actions">Games</th>
+            </tr>
+          </thead>
+          <tbody id="dimondTableBody">
+            <tr>
+              <td colspan="12" class="empty-cell">Fetching live ratings &amp; today's matches from Chess.com…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <footer class="sheet-footer">
+        <span id="footerCount">12 players</span>
+        <span class="muted-hint">Click any player row to view every match played on the selected Dhaka date</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Player Match Log Modal -->
+  <div class="modal-backdrop" id="gamesModal" hidden>
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="gamesModalTitle">
+      <div class="modal-head">
+        <div class="modal-player-head">
+          <img id="modalAvatar" class="avatar-lg" alt="" hidden />
+          <div id="modalAvatarFallback" class="avatar-fallback avatar-lg"></div>
+          <div>
+            <h2 id="gamesModalTitle">Player Matches</h2>
+            <p class="muted-hint" id="modalSubtitle"></p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="gamesCloseBtn">✕</button>
+      </div>
+
+      <div class="modal-format-pills" id="modalFormatPills"></div>
+
+      <div class="games-scroll">
+        <table class="excel-table excel-table-compact">
+          <thead>
+            <tr>
+              <th>Time (Dhaka)</th>
+              <th>Format</th>
+              <th>Side</th>
+              <th>Opponent</th>
+              <th>Result</th>
+              <th>Termination</th>
+              <th class="col-actions">Link</th>
+            </tr>
+          </thead>
+          <tbody id="gamesTableBody">
+            <tr><td colspan="7" class="empty-cell">Loading games…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js?v=20261205-1"></script>
+</body>
+</html>
