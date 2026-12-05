@@ -59,17 +59,15 @@ function summarizeFormat(players, ratingField, deltaField) {
 
 function computeSummary(players, activeDate) {
   let syncedTodayCount = 0;
-  let totalMatchesSum = 0;
-  let matchesTrackedCount = 0;
-  let matchesDeltaSum = 0;
+  let todayMatchesSum = 0;
+  let todayMatchesSyncedCount = 0;
+  let playedTodayCount = 0;
   for (const p of players) {
     if (p.syncedToday) syncedTodayCount += 1;
-    if (typeof p.totalMatches === 'number') {
-      totalMatchesSum += p.totalMatches;
-      matchesTrackedCount += 1;
-    }
-    if (typeof p.matchesDelta === 'number' && p.matchesDelta > 0) {
-      matchesDeltaSum += p.matchesDelta;
+    if (typeof p.todayMatches === 'number') {
+      todayMatchesSum += p.todayMatches;
+      todayMatchesSyncedCount += 1;
+      if (p.todayMatches > 0) playedTodayCount += 1;
     }
   }
 
@@ -81,9 +79,9 @@ function computeSummary(players, activeDate) {
     totalPlayers: players.length,
     syncedTodayCount,
     activeDate,
-    totalMatchesSum,
-    matchesTrackedCount,
-    matchesDeltaSum,
+    todayMatchesSum,
+    todayMatchesSyncedCount,
+    playedTodayCount,
     topRapid: rapid.leader
       ? { username: rapid.leader.username, displayName: rapid.leader.displayName, rapidRating: rapid.leader.rating }
       : null,
@@ -176,7 +174,11 @@ async function handleAddPlayers(body, res) {
       if (idx >= valid.length) return;
       const uname = valid[idx];
       try {
-        const bundle = await fetchPlayerBundle(uname, { includeProfile: true, countryFilter });
+        const bundle = await fetchPlayerBundle(uname, {
+          includeProfile: true,
+          countryFilter,
+          snapshotDate: todayDhaka,
+        });
         if (bundle.skippedCountry) {
           results[idx] = {
             username: bundle.username,
@@ -196,6 +198,7 @@ async function handleAddPlayers(body, res) {
           blitzRating: saved.blitz_rating,
           bulletRating: saved.bullet_rating,
           totalMatches: saved.total_matches ?? null,
+          todayMatches: saved.today_matches ?? null,
         };
       } catch (err) {
         results[idx] = {

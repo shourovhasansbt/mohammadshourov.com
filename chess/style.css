@@ -653,29 +653,21 @@ textarea:focus {
 }
 
 .col-matches {
-  text-align: right !important;
-  min-width: 96px;
+  text-align: center !important;
+  min-width: 106px;
 }
 
-.matches-cell {
+.matches-pill {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 5px;
-}
-
-.matches-val {
+  justify-content: center;
+  min-width: 30px;
+  padding: 2px 8px;
+  border-radius: 6px;
   font-weight: 700;
-  color: var(--text);
-}
-
-.match-delta-pill {
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 4px;
-  color: var(--green);
-  background: var(--green-bg);
+  font-size: 0.82rem;
+  color: var(--accent-2);
+  background: rgba(34, 211, 238, 0.14);
 }
 
 .col-sync {
