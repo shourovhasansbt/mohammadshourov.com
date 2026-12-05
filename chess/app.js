@@ -10,7 +10,7 @@
 
   const STORAGE_PASSCODE_KEY = 'chess_tracker_admin_passcode';
   const STORAGE_THEME_KEY = 'chess_tracker_theme';
-  const STORAGE_CACHE_KEY = 'chess_tracker_sheet_cache_v2';
+  const STORAGE_CACHE_KEY = 'chess_tracker_sheet_cache_v3';
   const FIRST_PAINT_ROWS = 80;
   const CHUNK_ROWS = 160;
 
@@ -43,6 +43,7 @@
     statSyncedToday: document.getElementById('statSyncedToday'),
     statActiveDate: document.getElementById('statActiveDate'),
     statRatedCounts: document.getElementById('statRatedCounts'),
+    statTotalMatches: document.getElementById('statTotalMatches'),
     formatsGrid: document.getElementById('formatsGrid'),
     rapidRatedHint: document.getElementById('rapidRatedHint'),
     blitzRatedHint: document.getElementById('blitzRatedHint'),
@@ -180,6 +181,36 @@
       return '<span class="rating-empty">—</span>';
     }
     return `<span class="rating-val">${rating}</span>`;
+  }
+
+  function formatInt(n) {
+    return typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('en-US') : '—';
+  }
+
+  function formatMatchesHtml(p) {
+    if (p.totalMatches === null || p.totalMatches === undefined) {
+      return '<span class="rating-empty" title="Run sync to load total matches played">—</span>';
+    }
+    const parts = [
+      `Rapid: ${formatInt(p.rapidMatches)}`,
+      `Blitz: ${formatInt(p.blitzMatches)}`,
+      `Bullet: ${formatInt(p.bulletMatches)}`,
+    ];
+    if (typeof p.matchesDelta === 'number' && p.matchesDelta > 0) {
+      const tipRef =
+        p.deltaRefDate === 'intraday'
+          ? 'since first sync today'
+          : p.deltaRefDate
+            ? `vs ${p.deltaRefDate}`
+            : 'new';
+      parts.push(`+${formatInt(p.matchesDelta)} (${tipRef})`);
+    }
+    const titleAttr = escapeHtml(parts.join(' · '));
+    const deltaHtml =
+      typeof p.matchesDelta === 'number' && p.matchesDelta > 0
+        ? `<span class="match-delta-pill">+${p.matchesDelta}</span>`
+        : '';
+    return `<span class="matches-cell" title="${titleAttr}"><span class="matches-val">${escapeHtml(formatInt(p.totalMatches))}</span>${deltaHtml}</span>`;
   }
 
   function showStatus(msg, tone = 'info') {
@@ -374,6 +405,20 @@
     els.statActiveDate.textContent = state.activeDate || state.todayDhaka || '—';
     els.statRatedCounts.textContent =
       `R ${fmts.rapid.ratedCount} · B ${fmts.blitz.ratedCount} · Bu ${fmts.bullet.ratedCount}`;
+    if (els.statTotalMatches) {
+      if (s.matchesTrackedCount > 0 && typeof s.totalMatchesSum === 'number') {
+        const deltaTxt = s.matchesDeltaSum > 0 ? ` (+${formatInt(s.matchesDeltaSum)})` : '';
+        els.statTotalMatches.textContent = `${formatInt(s.totalMatchesSum)}${deltaTxt}`;
+        els.statTotalMatches.title =
+          `${formatInt(s.matchesTrackedCount)} of ${formatInt(s.totalPlayers)} players synced with match counts (Rapid + Blitz + Bullet)`;
+      } else if (s.totalPlayers > 0) {
+        els.statTotalMatches.textContent = 'Sync to load';
+        els.statTotalMatches.title = 'Click Sync All Now (or wait for nightly auto-sync) to populate total matches';
+      } else {
+        els.statTotalMatches.textContent = '—';
+        els.statTotalMatches.title = '';
+      }
+    }
 
     els.rapidRatedHint.textContent = `${fmts.rapid.ratedCount} rated`;
     els.blitzRatedHint.textContent = `${fmts.blitz.ratedCount} rated`;
@@ -456,6 +501,7 @@
         <td class="col-rank">${formatRankHtml(p.bulletRank, p.bulletRankDelta, p.deltaRefDate)}</td>
         <td class="col-num">${formatRatingHtml(p.bulletRating)}</td>
         <td class="col-delta">${formatDeltaHtml(p.bulletDelta, p.deltaRefDate)}</td>
+        <td class="col-matches">${formatMatchesHtml(p)}</td>
         <td class="col-sync">
           <span style="display:inline-flex;align-items:center;gap:6px;">
             <span class="dot ${syncDot}" title="${p.syncedToday ? 'Synced today' : 'Pending today sync'}"></span>
@@ -484,14 +530,14 @@
 
     if (state.players.length === 0) {
       els.ratingTableBody.innerHTML =
-        '<tr><td colspan="13" class="empty-cell">No Chess.com players added yet. Unlock Admin to add players.</td></tr>';
+        '<tr><td colspan="14" class="empty-cell">No Chess.com players added yet. Unlock Admin to add players.</td></tr>';
       els.rowCountFooter.textContent = '0 rows';
       return;
     }
 
     if (rows.length === 0) {
       els.ratingTableBody.innerHTML =
-        '<tr><td colspan="13" class="empty-cell">No players match your current filter.</td></tr>';
+        '<tr><td colspan="14" class="empty-cell">No players match your current filter.</td></tr>';
       els.rowCountFooter.textContent = `0 of ${state.players.length} rows`;
       return;
     }
@@ -567,7 +613,7 @@
       showStatus(`Failed to load players: ${err.message}`, 'error');
       if (state.players.length === 0) {
         els.ratingTableBody.innerHTML =
-          `<tr><td colspan="13" class="empty-cell">Error loading data: ${escapeHtml(err.message)}</td></tr>`;
+          `<tr><td colspan="14" class="empty-cell">Error loading data: ${escapeHtml(err.message)}</td></tr>`;
       }
     } finally {
       els.refreshViewBtn.disabled = false;
@@ -723,7 +769,7 @@
     els.historyModal.hidden = false;
     els.historyModalTitle.textContent = `@${username}`;
     els.historySubtitle.textContent = 'Loading daily snapshots…';
-    els.historyTableBody.innerHTML = '<tr><td colspan="8" class="empty-cell">Loading…</td></tr>';
+    els.historyTableBody.innerHTML = '<tr><td colspan="9" class="empty-cell">Loading…</td></tr>';
     els.historyAvatar.hidden = true;
     els.historyAvatarFallback.hidden = false;
     els.historyAvatarFallback.textContent = getInitials(username, username);
@@ -740,9 +786,11 @@
       const rankSummary = currentRow
         ? ` · Ranks: R ${currentRow.rapidRank ? '#' + currentRow.rapidRank : '—'} · B ${currentRow.blitzRank ? '#' + currentRow.blitzRank : '—'} · Bu ${currentRow.bulletRank ? '#' + currentRow.bulletRank : '—'}`
         : '';
+      const matchesSummary =
+        typeof p.totalMatches === 'number' ? ` · ${formatInt(p.totalMatches)} matches` : '';
 
       els.historyModalTitle.textContent = p.displayName || p.username;
-      els.historySubtitle.textContent = `@${p.username} · ${history.length} daily snapshot${history.length === 1 ? '' : 's'}${rankSummary}`;
+      els.historySubtitle.textContent = `@${p.username} · ${history.length} daily snapshot${history.length === 1 ? '' : 's'}${rankSummary}${matchesSummary}`;
 
       const avatarHref = safeHttpUrl(p.avatarUrl);
       if (avatarHref) {
@@ -754,12 +802,17 @@
       }
 
       if (!history.length) {
-        els.historyTableBody.innerHTML = '<tr><td colspan="8" class="empty-cell">No snapshots recorded yet.</td></tr>';
+        els.historyTableBody.innerHTML = '<tr><td colspan="9" class="empty-cell">No snapshots recorded yet.</td></tr>';
         return;
       }
 
       els.historyTableBody.innerHTML = history
-        .map((row) => `
+        .map((row) => {
+          const histMatchCell =
+            typeof row.totalMatches === 'number'
+              ? `<span class="matches-cell"><span class="matches-val">${escapeHtml(formatInt(row.totalMatches))}</span>${typeof row.matchesDelta === 'number' && row.matchesDelta > 0 ? `<span class="match-delta-pill">+${row.matchesDelta}</span>` : ''}</span>`
+              : '<span class="rating-empty">—</span>';
+          return `
           <tr>
             <td><strong>${escapeHtml(row.snapshotDate)}</strong></td>
             <td class="col-num">${formatRatingHtml(row.rapidRating)}</td>
@@ -768,14 +821,16 @@
             <td class="col-delta">${formatDeltaHtml(row.blitzDelta, '')}</td>
             <td class="col-num">${formatRatingHtml(row.bulletRating)}</td>
             <td class="col-delta">${formatDeltaHtml(row.bulletDelta, '')}</td>
+            <td class="col-matches">${histMatchCell}</td>
             <td class="col-sync">${escapeHtml(formatDhakaTime(row.syncedAt))}</td>
           </tr>
-        `)
+        `;
+        })
         .join('');
     } catch (err) {
       els.historySubtitle.textContent = err.message;
       els.historyTableBody.innerHTML =
-        `<tr><td colspan="8" class="empty-cell">${escapeHtml(err.message)}</td></tr>`;
+        `<tr><td colspan="9" class="empty-cell">${escapeHtml(err.message)}</td></tr>`;
     }
   }
 
@@ -820,6 +875,11 @@
       'Bullet Rank Change',
       'Bullet',
       'Bullet Daily Delta',
+      'Total Matches',
+      'Rapid Matches',
+      'Blitz Matches',
+      'Bullet Matches',
+      'Matches Delta',
       'Latest Snapshot Date',
       'Delta Reference Date',
       'Last Synced (Dhaka)',
@@ -840,6 +900,11 @@
       p.bulletRankDelta ?? '',
       p.bulletRating ?? '',
       p.bulletDelta ?? '',
+      p.totalMatches ?? '',
+      p.rapidMatches ?? '',
+      p.blitzMatches ?? '',
+      p.bulletMatches ?? '',
+      p.matchesDelta ?? '',
       p.latestSnapshotDate ?? '',
       p.deltaRefDate ?? '',
       formatDhakaTime(p.lastSyncedAt),
@@ -850,7 +915,7 @@
   function exportHistoryCsv() {
     if (!state.activeHistory) return;
     const { player, history } = state.activeHistory;
-    const headers = ['Date (Dhaka)', 'Rapid', 'Rapid Delta', 'Blitz', 'Blitz Delta', 'Bullet', 'Bullet Delta', 'Synced At'];
+    const headers = ['Date (Dhaka)', 'Rapid', 'Rapid Delta', 'Blitz', 'Blitz Delta', 'Bullet', 'Bullet Delta', 'Total Matches', 'Matches Delta', 'Synced At'];
     const rows = (history || []).map((h) => [
       h.snapshotDate,
       h.rapidRating ?? '',
@@ -859,6 +924,8 @@
       h.blitzDelta ?? '',
       h.bulletRating ?? '',
       h.bulletDelta ?? '',
+      h.totalMatches ?? '',
+      h.matchesDelta ?? '',
       formatDhakaTime(h.syncedAt),
     ]);
     downloadCsv(`chess-history-${player.username}.csv`, headers, rows);

@@ -59,8 +59,18 @@ function summarizeFormat(players, ratingField, deltaField) {
 
 function computeSummary(players, activeDate) {
   let syncedTodayCount = 0;
+  let totalMatchesSum = 0;
+  let matchesTrackedCount = 0;
+  let matchesDeltaSum = 0;
   for (const p of players) {
     if (p.syncedToday) syncedTodayCount += 1;
+    if (typeof p.totalMatches === 'number') {
+      totalMatchesSum += p.totalMatches;
+      matchesTrackedCount += 1;
+    }
+    if (typeof p.matchesDelta === 'number' && p.matchesDelta > 0) {
+      matchesDeltaSum += p.matchesDelta;
+    }
   }
 
   const rapid = summarizeFormat(players, 'rapidRating', 'rapidDelta');
@@ -71,6 +81,9 @@ function computeSummary(players, activeDate) {
     totalPlayers: players.length,
     syncedTodayCount,
     activeDate,
+    totalMatchesSum,
+    matchesTrackedCount,
+    matchesDeltaSum,
     topRapid: rapid.leader
       ? { username: rapid.leader.username, displayName: rapid.leader.displayName, rapidRating: rapid.leader.rating }
       : null,
@@ -182,6 +195,7 @@ async function handleAddPlayers(body, res) {
           rapidRating: saved.rapid_rating,
           blitzRating: saved.blitz_rating,
           bulletRating: saved.bullet_rating,
+          totalMatches: saved.total_matches ?? null,
         };
       } catch (err) {
         results[idx] = {
