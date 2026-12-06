@@ -9,7 +9,7 @@
       : 'https://mohammadshourovcom.vercel.app';
 
   const STORAGE_THEME_KEY = 'chess_tracker_theme';
-  const CACHE_PREFIX = 'chess_dimond_cache_v2_';
+  const CACHE_PREFIX = 'chess_dimond_cache_v3_';
 
   const state = {
     players: [],
@@ -25,6 +25,8 @@
     statusDot: document.getElementById('statusDot'),
     statusText: document.getElementById('statusText'),
     themeToggleBtn: document.getElementById('themeToggleBtn'),
+    squadCountSubtitle: document.getElementById('squadCountSubtitle'),
+    squadCountLabel: document.getElementById('squadCountLabel'),
     statOnlineCount: document.getElementById('statOnlineCount'),
     statActiveCount: document.getElementById('statActiveCount'),
     summaryDateLabel: document.getElementById('summaryDateLabel'),
@@ -37,6 +39,9 @@
     dateInput: document.getElementById('dateInput'),
     todayBtn: document.getElementById('todayBtn'),
     yesterdayBtn: document.getElementById('yesterdayBtn'),
+    addPlayerForm: document.getElementById('addPlayerForm'),
+    addUsernameInput: document.getElementById('addUsernameInput'),
+    addPlayerBtn: document.getElementById('addPlayerBtn'),
     refreshLiveBtn: document.getElementById('refreshLiveBtn'),
     exportCsvBtn: document.getElementById('exportCsvBtn'),
     alertBanner: document.getElementById('alertBanner'),
@@ -143,8 +148,11 @@
     els.themeToggleBtn.textContent = resolved === 'light' ? '🌙 Dark Sheet' : '☀ Light Sheet';
   }
 
-  function showAlert(msg) {
+  function showAlert(msg, tone = 'error') {
     els.alertBannerText.textContent = msg;
+    els.alertBanner.classList.remove('is-success', 'is-info');
+    if (tone === 'success') els.alertBanner.classList.add('is-success');
+    if (tone === 'info') els.alertBanner.classList.add('is-info');
     els.alertBanner.hidden = false;
   }
 
@@ -241,6 +249,8 @@
       return Math.floor(Date.now() / 1000) - p.lastOnline <= 15 * 60;
     }).length;
 
+    els.squadCountSubtitle.textContent = `${s.totalPlayers} Selected Player${s.totalPlayers === 1 ? '' : 's'}`;
+    els.squadCountLabel.textContent = String(s.totalPlayers);
     els.statOnlineCount.textContent = `${onlineNow} Online Now`;
     els.statActiveCount.textContent = `${s.activePlayersCount} of ${s.totalPlayers} played on ${state.targetDate}`;
 
@@ -323,9 +333,14 @@
             <td class="col-stat">${formatStatPill(p.draws, 'count-draw')}</td>
             <td class="col-stat">${winPct}</td>
             <td class="col-actions">
-              <button type="button" class="btn btn-ghost btn-sm view-games-btn" data-username="${escapeHtml(p.username)}">
-                ${p.totalMatches ? `View (${p.totalMatches})` : 'View'}
-              </button>
+              <div class="row-actions">
+                <button type="button" class="btn btn-ghost btn-sm view-games-btn" data-username="${escapeHtml(p.username)}">
+                  ${p.totalMatches ? `View (${p.totalMatches})` : 'View'}
+                </button>
+                <button type="button" class="btn btn-danger-ghost btn-sm row-remove-btn" data-username="${escapeHtml(p.username)}" title="Remove @${escapeHtml(p.username)} from Diamond Squad">
+                  ✕
+                </button>
+              </div>
             </td>
           </tr>
         `;
@@ -387,9 +402,89 @@
     } catch (err) {
       els.statusDot.className = 'dot err';
       els.statusText.textContent = 'Error loading';
-      showAlert(`Failed to fetch Diamond Squad stats: ${err.message}`);
+      showAlert(`Failed to fetch Diamond Squad stats: ${err.message}`, 'error');
     } finally {
       els.refreshLiveBtn.disabled = false;
+    }
+  }
+
+  function clearDimondCache() {
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(CACHE_PREFIX)) localStorage.removeItem(k);
+      }
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+
+  async function addDimondPlayers(rawInput) {
+    const val = String(rawInput || '').trim();
+    if (!val) {
+      showAlert('Please enter a Chess.com username or profile URL.', 'error');
+      return;
+    }
+
+    els.addPlayerBtn.disabled = true;
+    els.addUsernameInput.disabled = true;
+    showAlert(`Adding "${val}" to Diamond Squad…`, 'info');
+
+    try {
+      const res = await fetch(`${API_BASE}/api/chess-players`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'dimond_add', usernames: val }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+
+      const added = data.added || [];
+      const exists = data.alreadyExists || [];
+      const failed = data.failed || [];
+      const parts = [];
+      if (added.length) parts.push(`Added: ${added.map((u) => `@${u}`).join(', ')}`);
+      if (exists.length) parts.push(`Already in squad: ${exists.map((u) => `@${u}`).join(', ')}`);
+      if (failed.length) parts.push(`Failed: ${failed.map((f) => `@${f.username} (${f.error})`).join('; ')}`);
+
+      els.addUsernameInput.value = '';
+      clearDimondCache();
+
+      if (added.length) {
+        showAlert(`${parts.join(' · ')}. Syncing live stats…`, 'success');
+        await loadDimond({ date: state.targetDate, fresh: true });
+        showAlert(`${parts.join(' · ')} (Total: ${data.totalMembers} players).`, 'success');
+      } else {
+        showAlert(parts.join(' · ') || 'No new players added.', failed.length ? 'error' : 'info');
+      }
+    } catch (err) {
+      showAlert(`Failed to add username: ${err.message}`, 'error');
+    } finally {
+      els.addPlayerBtn.disabled = false;
+      els.addUsernameInput.disabled = false;
+    }
+  }
+
+  async function removeDimondPlayer(username) {
+    if (!window.confirm(`Remove @${username} from Diamond Squad?`)) return;
+    showAlert(`Removing @${username}…`, 'info');
+    try {
+      const res = await fetch(`${API_BASE}/api/chess-players`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'dimond_remove', username }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      clearDimondCache();
+      await loadDimond({ date: state.targetDate, fresh: true });
+      showAlert(`Removed @${username} from Diamond Squad (${data.totalMembers} remaining).`, 'success');
+    } catch (err) {
+      showAlert(`Failed to remove @${username}: ${err.message}`, 'error');
     }
   }
 
@@ -558,6 +653,11 @@
     });
   });
 
+  els.addPlayerForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    addDimondPlayers(els.addUsernameInput.value);
+  });
+
   els.refreshLiveBtn.addEventListener('click', () => {
     loadDimond({ date: state.targetDate, fresh: true });
   });
@@ -580,6 +680,12 @@
 
   els.dimondTableBody.addEventListener('click', (e) => {
     if (e.target.closest('a')) return;
+    const removeBtn = e.target.closest('.row-remove-btn');
+    if (removeBtn) {
+      e.stopPropagation();
+      removeDimondPlayer(removeBtn.dataset.username);
+      return;
+    }
     const row = e.target.closest('tr.player-row');
     if (row && row.dataset.username) {
       openGamesModal(row.dataset.username);

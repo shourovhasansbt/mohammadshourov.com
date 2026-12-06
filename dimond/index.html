@@ -6,7 +6,7 @@
   <title>Diamond Squad — Chess.com Ratings &amp; Daily Match Tracker</title>
   <meta name="description" content="Live Chess.com Rapid, Blitz, Bullet, and Daily ratings plus today's matches played, wins, losses, and draws for the 12 Diamond Squad players." />
   <link rel="icon" type="image/png" href="https://shourov.top/shourovtop1.png" />
-  <link rel="stylesheet" href="./style.css?v=20261205-2" />
+  <link rel="stylesheet" href="./style.css?v=20261206-1" />
 </head>
 <body>
   <div class="page-shell">
@@ -16,11 +16,12 @@
         <a href="../" class="back-link" title="Back to mohammadshourov.com">← Portfolio</a>
         <a href="../chess/" class="back-link" title="Open Full BD Tracker">♟ Full Sheet</a>
         <a href="../chess/v1/" class="back-link" title="Open Tier List v1">🏆 Tier v1</a>
+        <a href="../data/" class="back-link" title="Match Dataset Extractor">📑 Match Data</a>
         <div class="brand-title">
           <span class="brand-icon" aria-hidden="true">💎</span>
           <div>
             <h1>Diamond Squad Tracker</h1>
-            <p class="subtitle">12 Selected Players · Live Ratings &amp; Daily Match / Win / Loss Stats (Asia/Dhaka)</p>
+            <p class="subtitle"><span id="squadCountSubtitle">12 Selected Players</span> · Live Ratings &amp; Daily Match / Win / Loss Stats (Asia/Dhaka)</p>
           </div>
         </div>
       </div>
@@ -39,7 +40,7 @@
     <!-- Summary Strip -->
     <section class="summary-strip" aria-label="Squad summary">
       <div class="stat-cell">
-        <span class="stat-label">Diamond Squad (12)</span>
+        <span class="stat-label">Diamond Squad (<span id="squadCountLabel">12</span>)</span>
         <strong class="stat-value" id="statOnlineCount">—</strong>
         <span class="stat-sub" id="statActiveCount">— played on selected date</span>
       </div>
@@ -80,6 +81,16 @@
       </div>
 
       <div class="toolbar-right">
+        <form id="addPlayerForm" class="quick-add-form">
+          <input
+            type="text"
+            id="addUsernameInput"
+            placeholder="Add username(s) or Chess.com URL…"
+            autocomplete="off"
+            required
+          />
+          <button type="submit" class="btn btn-accent btn-sm" id="addPlayerBtn">+ Add</button>
+        </form>
         <button type="button" class="btn btn-primary" id="refreshLiveBtn" title="Fetch latest ratings, online status and games directly from Chess.com">
           ↻ Sync Live Now
         </button>
@@ -168,6 +179,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=20261205-2"></script>
+  <script src="./app.js?v=20261206-1"></script>
 </body>
 </html>

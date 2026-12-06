@@ -7,7 +7,7 @@ const {
   getPlayersForSync,
 } = require('../lib/chess-db');
 const { parseUsernamesInput, fetchPlayerBundle, sleep } = require('../lib/chess-api');
-const { getDimondReport } = require('../lib/chess-dimond');
+const { getDimondReport, addDimondUsernames, removeDimondUsername } = require('../lib/chess-dimond');
 const { getDailyMatchDataset, collectMatchesBatch, getMultiDateMatchPanel } = require('../lib/chess-data');
 const { handlePreflight, readJsonBody, isAdminAuthorized } = require('../lib/chess-http');
 
@@ -283,6 +283,17 @@ module.exports = async function handler(req, res) {
       return res.status(200).json(result);
     }
 
+    if (action === 'dimond_add') {
+      const rawInput = body.usernames !== undefined ? body.usernames : body.username;
+      const result = await addDimondUsernames(rawInput);
+      return res.status(200).json(result);
+    }
+
+    if (action === 'dimond_remove') {
+      const result = await removeDimondUsername(body.username);
+      return res.status(200).json(result);
+    }
+
     const auth = isAdminAuthorized(req, body);
     if (!auth.configured) {
       return res.status(500).json({
@@ -310,7 +321,8 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ ok: false, error: `Unsupported action: ${action}` });
   } catch (err) {
     console.error('chess-players error:', err);
-    return res.status(500).json({
+    const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+    return res.status(status).json({
       ok: false,
       error: err.message || 'Internal server error',
     });
