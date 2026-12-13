@@ -8,6 +8,7 @@ const {
 } = require('../lib/chess-db');
 const { parseUsernamesInput, fetchPlayerBundle, sleep } = require('../lib/chess-api');
 const { getDimondReport, addDimondUsernames, removeDimondUsername } = require('../lib/chess-dimond');
+const { getGmReport, addGmUsernames, removeGmUsername } = require('../lib/chess-gm');
 const { getDailyMatchDataset, collectMatchesBatch, getMultiDateMatchPanel } = require('../lib/chess-data');
 const { handlePreflight, readJsonBody, isAdminAuthorized } = require('../lib/chess-http');
 
@@ -104,6 +105,17 @@ async function handleGet(req, res) {
     }
     const targetDate = url.searchParams.get('date');
     const report = await getDimondReport(targetDate);
+    return res.status(200).json(report);
+  }
+
+  if (url.searchParams.get('gm') === '1') {
+    if (fresh) {
+      res.setHeader('Cache-Control', 'no-store');
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=60');
+    }
+    const targetDate = url.searchParams.get('date');
+    const report = await getGmReport(targetDate);
     return res.status(200).json(report);
   }
 
@@ -291,6 +303,17 @@ module.exports = async function handler(req, res) {
 
     if (action === 'dimond_remove') {
       const result = await removeDimondUsername(body.username);
+      return res.status(200).json(result);
+    }
+
+    if (action === 'gm_add') {
+      const rawInput = body.usernames !== undefined ? body.usernames : body.username;
+      const result = await addGmUsernames(rawInput);
+      return res.status(200).json(result);
+    }
+
+    if (action === 'gm_remove') {
+      const result = await removeGmUsername(body.username);
       return res.status(200).json(result);
     }
 
