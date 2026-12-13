@@ -109,13 +109,17 @@ async function handleGet(req, res) {
   }
 
   if (url.searchParams.get('gm') === '1') {
-    if (fresh) {
+    const rawUsersParam = url.searchParams.get('usernames');
+    const subsetUsernames = rawUsersParam
+      ? rawUsersParam.split(',').map((s) => s.trim()).filter(Boolean)
+      : null;
+    if (fresh || subsetUsernames) {
       res.setHeader('Cache-Control', 'no-store');
     } else {
-      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=60');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15, stale-while-revalidate=30');
     }
     const targetDate = url.searchParams.get('date');
-    const report = await getGmReport(targetDate);
+    const report = await getGmReport(targetDate, { usernames: subsetUsernames, fresh });
     return res.status(200).json(report);
   }
 

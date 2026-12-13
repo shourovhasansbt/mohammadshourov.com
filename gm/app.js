@@ -9,7 +9,8 @@
       : 'https://mohammadshourovcom.vercel.app';
 
   const STORAGE_THEME_KEY = 'chess_tracker_theme';
-  const CACHE_PREFIX = 'chess_gm_cache_v1_';
+  const CACHE_PREFIX = 'chess_gm_cache_v2_';
+  const SYNC_BATCH_SIZE = 15;
 
   const state = {
     players: [],
@@ -18,9 +19,10 @@
     targetDate: getLocalDhakaDateString(),
     fetchedAt: null,
     search: '',
-    sortKey: 'rapidRating',
+    sortKey: 'blitzRating',
     sortDir: 'desc',
     busy: false,
+    syncRunId: 0,
   };
 
   const els = {
@@ -53,6 +55,9 @@
     bulkSubmitBtn: document.getElementById('bulkSubmitBtn'),
     refreshLiveBtn: document.getElementById('refreshLiveBtn'),
     exportCsvBtn: document.getElementById('exportCsvBtn'),
+    syncProgressPanel: document.getElementById('syncProgressPanel'),
+    syncProgressText: document.getElementById('syncProgressText'),
+    syncProgressFill: document.getElementById('syncProgressFill'),
     alertBanner: document.getElementById('alertBanner'),
     alertBannerText: document.getElementById('alertBannerText'),
     alertBannerClose: document.getElementById('alertBannerClose'),
@@ -247,19 +252,69 @@
       const na = va === null || va === undefined ? null : Number(va);
       const nb = vb === null || vb === undefined ? null : Number(vb);
       if (na === null && nb === null) {
-        return (b.rapidRating ?? -1) - (a.rapidRating ?? -1) || a.order - b.order;
+        return (b.blitzRating ?? -1) - (a.blitzRating ?? -1) || (b.rapidRating ?? -1) - (a.rapidRating ?? -1) || a.order - b.order;
       }
       if (na === null) return 1;
       if (nb === null) return -1;
       if (na === nb) {
         return (
-          (b.rapidRating ?? -1) - (a.rapidRating ?? -1) ||
           (b.blitzRating ?? -1) - (a.blitzRating ?? -1) ||
+          (b.rapidRating ?? -1) - (a.rapidRating ?? -1) ||
           a.order - b.order
         );
       }
       return (na - nb) * dir;
     });
+  }
+
+  function recomputeSummary(players) {
+    const nowSec = Math.floor(Date.now() / 1000);
+    let onlineCount = 0;
+    let activePlayersCount = 0;
+    let totalMatches = 0;
+    let totalWins = 0;
+    let totalLosses = 0;
+    let totalDraws = 0;
+    let mostActive = null;
+    let topRapid = null;
+    let topBlitz = null;
+    let topBullet = null;
+
+    for (const p of players) {
+      if (p.lastOnline && nowSec - p.lastOnline <= 15 * 60) onlineCount += 1;
+      const tm = Number(p.totalMatches || 0);
+      totalMatches += tm;
+      totalWins += Number(p.wins || 0);
+      totalLosses += Number(p.losses || 0);
+      totalDraws += Number(p.draws || 0);
+      if (tm > 0) activePlayersCount += 1;
+      if (tm > 0 && (!mostActive || tm > mostActive.totalMatches)) {
+        mostActive = { username: p.username, displayName: p.displayName, totalMatches: tm, wins: Number(p.wins || 0) };
+      }
+      if (p.rapidRating !== null && p.rapidRating !== undefined && (!topRapid || p.rapidRating > topRapid.rating)) {
+        topRapid = { username: p.username, displayName: p.displayName, rating: p.rapidRating };
+      }
+      if (p.blitzRating !== null && p.blitzRating !== undefined && (!topBlitz || p.blitzRating > topBlitz.rating)) {
+        topBlitz = { username: p.username, displayName: p.displayName, rating: p.blitzRating };
+      }
+      if (p.bulletRating !== null && p.bulletRating !== undefined && (!topBullet || p.bulletRating > topBullet.rating)) {
+        topBullet = { username: p.username, displayName: p.displayName, rating: p.bulletRating };
+      }
+    }
+
+    return {
+      totalPlayers: players.length,
+      onlineCount,
+      activePlayersCount,
+      totalMatches,
+      totalWins,
+      totalLosses,
+      totalDraws,
+      mostActive,
+      topRapid,
+      topBlitz,
+      topBullet,
+    };
   }
 
   function updateSortHeaders() {
@@ -466,17 +521,100 @@
     }
   }
 
+  async function syncBatches(usernames, targetDate, { fresh = false } = {}) {
+    if (!usernames.length) return;
+    const runId = ++state.syncRunId;
+    els.refreshLiveBtn.disabled = true;
+    els.syncProgressPanel.hidden = false;
+    els.statusDot.className = 'dot warn';
+
+    const byUsername = new Map(state.players.map((p, idx) => [p.username, idx]));
+    let done = 0;
+
+    try {
+      for (let i = 0; i < usernames.length; i += SYNC_BATCH_SIZE) {
+        if (state.syncRunId !== runId) return;
+        const slice = usernames.slice(i, i + SYNC_BATCH_SIZE);
+        const pct = Math.round((done / usernames.length) * 100);
+        els.syncProgressFill.style.width = `${pct}%`;
+        els.syncProgressText.textContent = `Syncing live Chess.com data: ${done} / ${usernames.length} GMs (${pct}%)…`;
+        els.statusText.textContent = `Syncing ${done}/${usernames.length}…`;
+
+        const qs = new URLSearchParams({
+          gm: '1',
+          date: targetDate,
+          usernames: slice.join(','),
+        });
+        if (fresh) qs.set('fresh', '1');
+
+        const res = await fetch(`${API_BASE}/api/chess-players?${qs.toString()}`);
+        const data = await res.json();
+        if (state.syncRunId !== runId) return;
+        if (!res.ok || data.ok === false) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        for (const updated of data.players || []) {
+          const idx = byUsername.get(updated.username);
+          if (idx !== undefined) {
+            state.players[idx] = updated;
+          }
+        }
+        done += slice.length;
+        state.fetchedAt = data.fetchedAt || new Date().toISOString();
+        state.summary = recomputeSummary(state.players);
+        renderSummary();
+        renderTable();
+      }
+
+      if (state.syncRunId !== runId) return;
+      els.syncProgressFill.style.width = '100%';
+      els.syncProgressText.textContent = `Synced all ${usernames.length} GMs live.`;
+      try {
+        localStorage.setItem(
+          CACHE_PREFIX + targetDate,
+          JSON.stringify({
+            ok: true,
+            todayDhaka: state.todayDhaka,
+            targetDate,
+            fetchedAt: state.fetchedAt,
+            summary: state.summary,
+            players: state.players,
+          })
+        );
+      } catch (_) {
+        // Ignore quota errors
+      }
+      setTimeout(() => {
+        if (state.syncRunId === runId) els.syncProgressPanel.hidden = true;
+      }, 900);
+    } catch (err) {
+      if (state.syncRunId !== runId) return;
+      els.syncProgressPanel.hidden = true;
+      els.statusDot.className = 'dot err';
+      els.statusText.textContent = 'Sync interrupted';
+      showAlert(`Partial sync notice: ${err.message}`, 'error');
+    } finally {
+      if (state.syncRunId === runId) {
+        els.refreshLiveBtn.disabled = false;
+      }
+    }
+  }
+
   async function loadGm({ date = state.targetDate, fresh = false } = {}) {
+    const runId = ++state.syncRunId;
     hideAlert();
+    els.syncProgressPanel.hidden = true;
     els.refreshLiveBtn.disabled = true;
     els.statusDot.className = 'dot warn';
     els.statusText.textContent = fresh ? 'Syncing live from Chess.com…' : 'Loading…';
 
     try {
       const qs = new URLSearchParams({ gm: '1', date });
-      if (fresh) qs.set('fresh', '1');
+      if (fresh && state.players.length <= 20) qs.set('fresh', '1');
       const res = await fetch(`${API_BASE}/api/chess-players?${qs.toString()}`);
       const data = await res.json();
+      if (state.syncRunId !== runId) return;
       if (!res.ok || data.ok === false) {
         throw new Error(data.error || `HTTP ${res.status}`);
       }
@@ -486,12 +624,22 @@
       } catch (_) {
         // Ignore quota errors
       }
+
+      const queue = fresh && data.players.length > 20
+        ? data.players.map((p) => p.username)
+        : (data.staleUsernames || []);
+
+      if (queue.length > 0) {
+        await syncBatches(queue, data.targetDate, { fresh });
+      }
     } catch (err) {
       els.statusDot.className = 'dot err';
       els.statusText.textContent = 'Error loading';
       showAlert(`Failed to fetch GM tracker stats: ${err.message}`, 'error');
     } finally {
-      els.refreshLiveBtn.disabled = false;
+      if (state.syncRunId === runId) {
+        els.refreshLiveBtn.disabled = false;
+      }
     }
   }
 
@@ -548,7 +696,7 @@
 
       if (allAdded.length) {
         showAlert(`${parts.join(' · ')}. Syncing live stats…`, 'success');
-        await loadGm({ date: state.targetDate, fresh: true });
+        await loadGm({ date: state.targetDate, fresh: false });
         showAlert(`${parts.join(' · ')} · Roster: ${totalMembers} GM${totalMembers === 1 ? '' : 's'}.`, 'success');
       } else {
         showAlert(parts.join(' · ') || 'No new GMs added.', allFailed.length ? 'error' : 'info');
@@ -579,7 +727,7 @@
         throw new Error(data.error || `HTTP ${res.status}`);
       }
       clearGmCache();
-      await loadGm({ date: state.targetDate, fresh: true });
+      await loadGm({ date: state.targetDate, fresh: false });
       showAlert(`Removed @${username} (${data.totalMembers} remaining).`, 'success');
     } catch (err) {
       showAlert(`Failed to remove @${username}: ${err.message}`, 'error');
@@ -745,7 +893,7 @@
 
   document.querySelectorAll('.sort-pills .pill-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.sortKey = btn.dataset.sortPreset || 'rapidRating';
+      state.sortKey = btn.dataset.sortPreset || 'blitzRating';
       state.sortDir = 'desc';
       renderTable();
     });
@@ -775,7 +923,11 @@
   });
 
   els.refreshLiveBtn.addEventListener('click', () => {
-    loadGm({ date: state.targetDate, fresh: true });
+    if (state.players.length > 20) {
+      syncBatches(state.players.map((p) => p.username), state.targetDate, { fresh: true });
+    } else {
+      loadGm({ date: state.targetDate, fresh: true });
+    }
   });
 
   els.exportCsvBtn.addEventListener('click', exportCsv);

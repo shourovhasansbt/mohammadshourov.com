@@ -6,7 +6,7 @@
   <title>Grandmaster Tracker — Live Chess.com Ratings &amp; Daily Activity | mohammadshourov.com</title>
   <meta name="description" content="Dedicated Grandmaster (GM) tracker on Chess.com: live Rapid, Blitz, Bullet &amp; Daily ratings, online status, daily match/win/loss logs, and manual/bulk GM management." />
   <link rel="icon" type="image/png" href="https://shourov.top/shourovtop1.png" />
-  <link rel="stylesheet" href="./style.css?v=20261213-1" />
+  <link rel="stylesheet" href="./style.css?v=20261213-2" />
 </head>
 <body>
   <div class="page-shell">
@@ -77,14 +77,14 @@
           <input
             type="search"
             id="searchInput"
-            placeholder="Filter GMs by name or @user…"
+            placeholder="Search name or @user…"
             autocomplete="off"
           />
         </div>
 
         <div class="sort-pills" role="group" aria-label="Sort GMs by">
-          <button type="button" class="pill-btn is-active" data-sort-preset="rapidRating">Rank: Rapid</button>
-          <button type="button" class="pill-btn" data-sort-preset="blitzRating">Blitz</button>
+          <button type="button" class="pill-btn is-active" data-sort-preset="blitzRating">Rank: Blitz</button>
+          <button type="button" class="pill-btn" data-sort-preset="rapidRating">Rapid</button>
           <button type="button" class="pill-btn" data-sort-preset="bulletRating">Bullet</button>
           <button type="button" class="pill-btn" data-sort-preset="totalMatches">Matches</button>
           <button type="button" class="pill-btn" data-sort-preset="lastOnline">Online</button>
@@ -132,6 +132,14 @@
         <button type="button" class="btn btn-gold" id="bulkSubmitBtn">+ Add All GMs</button>
       </div>
     </section>
+
+    <!-- Batched Live Sync Progress -->
+    <div class="sync-progress-strip" id="syncProgressPanel" hidden aria-live="polite">
+      <span id="syncProgressText">Syncing live stats…</span>
+      <div class="sync-progress-track">
+        <div class="sync-progress-fill" id="syncProgressFill" style="width: 0%;"></div>
+      </div>
+    </div>
 
     <!-- Status / Alert Banner -->
     <div class="alert-banner" id="alertBanner" hidden role="status">
@@ -212,6 +220,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=20261213-1"></script>
+  <script src="./app.js?v=20261213-2"></script>
 </body>
 </html>
