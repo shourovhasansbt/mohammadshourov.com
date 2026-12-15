@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Bangladesh AQI — Upazila → District → Division → National</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+  button,select,input{min-height:2.25rem}
+  body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  :root{
+    --bg:#eef3f0; --surface:#ffffff; --surface2:#f4f8f5; --ink:#14231b; --muted:#5a6d61;
+    --line:#d8e2da; --brand:#006a4e; --brand-deep:#043d2c; --brand-soft:#e2f0e8; --accent:#d62828;
+    --shadow:0 1px 2px rgba(4,61,44,.06),0 8px 24px -12px rgba(4,61,44,.18);
+    --good:#0a8a4a; --mod:#c9a100; --usg:#e07b00; --unh:#d62828; --vunh:#7b2d8b; --haz:#7e0023;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#0c1410;--surface:#15211a;--surface2:#1a2920;--ink:#e8f2ea;--muted:#9db3a5;--line:#2a3d31;
+      --brand:#2fbf8f;--brand-deep:#0a2e21;--brand-soft:#173528;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6)}
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Public Sans",system-ui,sans-serif;line-height:1.55}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 56px}
+  /* header band */
+  .hero{background:linear-gradient(135deg,var(--brand-deep),#006a4e 70%);color:#eafff3;margin:0 0 20px}
+  .hero-in{max-width:1180px;margin:0 auto;padding:28px 16px 24px;position:relative;overflow:hidden}
+  .hero-in::after{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;
+    background:radial-gradient(circle,#f42a41 0 38%,transparent 39%);opacity:.9}
+  .hero h1{font-family:"Source Serif 4",serif;font-size:clamp(1.7rem,4.5vw,2.6rem);line-height:1.2;margin:0 0 6px;max-width:16em;position:relative;z-index:1}
+  .hero p{margin:0;max-width:44em;color:#cdeeda;position:relative;z-index:1}
+  .stamp{display:inline-flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 14px;font-size:.92rem;position:relative;z-index:1}
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+  .stat .lab{color:var(--muted);font-size:.9rem}
+  .stat .big{font-size:2rem;font-weight:700;line-height:1.15}
+  .stat .sub{font-size:.92rem;color:var(--muted)}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:6px}
+  /* panels */
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+  .panel h2,.sec h2{font-family:"Source Serif 4",serif;font-size:1.3rem;margin:0 0 4px}
+  .panel .hint,.sec .hint{color:var(--muted);font-size:.92rem;margin:0 0 12px}
+  .rankrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);
+    padding:10px 2px;cursor:pointer;color:inherit;font:inherit}
+  .rankrow:first-of-type{border-top:0}
+  .rankrow:hover{background:var(--surface2)}
+  .rankno{font-weight:700;color:var(--muted);width:1.6em;text-align:center}
+  .rankrow .nm{flex:1;min-width:0}
+  .rankrow .nm b{display:block;font-size:1.05rem}
+  .rankrow .nm span{color:var(--muted);font-size:.88rem}
+  .aqipill{font-weight:700;font-size:1.15rem;color:#fff;border-radius:10px;padding:4px 12px;min-width:64px;text-align:center}
+  /* legend */
+  .legend{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:20px}
+  .leg{border-radius:12px;padding:10px 10px 8px;color:#fff;min-height:64px}
+  .leg b{display:block;font-size:.95rem;line-height:1.3}
+  .leg span{font-size:.85rem;opacity:.92}
+  .leg .cnt{font-weight:700}
+  /* controls */
+  .controls{position:sticky;top:0;z-index:20;background:var(--bg);padding:12px 0 10px;margin-bottom:6px}
+  .ctlrow{display:flex;gap:10px;flex-wrap:wrap}
+  .controls input[type=search]{flex:2 1 200px}
+  .controls select{flex:1 1 150px}
+  input,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);
+    border-radius:12px;padding:9px 14px;min-height:44px}
+  input:focus,select:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{font:inherit;font-size:.92rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:999px;padding:7px 14px;cursor:pointer;min-height:38px}
+  .chip[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  .count{color:var(--muted);font-size:.92rem;margin:8px 2px 0}
+  /* cards */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);
+    cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+  .card:hover{border-color:var(--brand)}
+  .card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .card h3{margin:0;font-size:1.18rem;line-height:1.3}
+  .card .en{color:var(--muted);font-size:.88rem}
+  .card .rk{color:var(--muted);font-size:.85rem;white-space:nowrap;padding-top:4px}
+  .aqibig{display:flex;align-items:baseline;gap:10px;margin:10px 0 2px}
+  .aqibig .v{font-size:2.5rem;font-weight:700;line-height:1}
+  .aqibig .cat{font-weight:600}
+  .bar{height:8px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);overflow:hidden;margin:10px 0 12px}
+  .bar i{display:block;height:100%;border-radius:99px}
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:.92rem;color:var(--muted)}
+  .meta b{color:var(--ink);font-weight:600}
+  .meta .wide{grid-column:1/-1}
+  .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 16px;background:var(--surface);
+    border:1px dashed var(--line);border-radius:16px}
+  /* sections */
+  .sec{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);margin-top:20px}
+  .divrow{display:grid;grid-template-columns:110px 1fr 52px;align-items:center;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+  .divrow:first-of-type{border-top:0}
+  .divrow .bar{margin:0}
+  .divrow .val{font-weight:700;text-align:right}
+  .divrow small{color:var(--muted);display:block;font-size:.82rem}
+  table{width:100%;border-collapse:collapse;font-size:.96rem}
+  th,td{text-align:left;padding:9px 8px;border-top:1px solid var(--line);vertical-align:top}
+  th{border-top:0;color:var(--muted);font-weight:600}
+  .swatch{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:8px}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap}
+  .dl{font:inherit;font-weight:600;background:var(--brand);color:#fff;border:0;border-radius:12px;
+    padding:11px 20px;cursor:pointer;min-height:46px}
+  .dl.secondary{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+  footer{color:var(--muted);font-size:.92rem;margin-top:22px}
+  footer a{color:var(--brand);padding:6px 0;display:inline-block}
+  /* dialog */
+  dialog{border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);
+    max-width:min(520px,calc(100vw - 32px));width:100%;padding:0;box-shadow:var(--shadow)}
+  dialog::backdrop{background:rgba(0,0,0,.55)}
+  .dlg-in{padding:22px}
+  .dlg-in h3{font-family:"Source Serif 4",serif;font-size:1.5rem;margin:0}
+  .dlg-close{float:right;font:inherit;background:var(--surface2);border:1px solid var(--line);color:var(--ink);
+    border-radius:10px;width:40px;height:40px;cursor:pointer;font-size:1.1rem}
+  .poll{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+  .poll div{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .poll .lab{color:var(--muted);font-size:.88rem}
+  .poll .val{font-size:1.25rem;font-weight:700}
+  .poll .val small{font-size:.85rem;font-weight:500;color:var(--muted)}
+  .advice{background:var(--brand-soft);border-radius:12px;padding:12px 14px}
+  .maplink{color:var(--brand);font-weight:600}
+  /* jump nav */
+  .jumpnav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .jumpnav a{display:inline-flex;align-items:center;min-height:38px;padding:7px 14px;border:1px solid var(--line);
+    border-radius:999px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:.92rem}
+  .jumpnav a:hover{border-color:var(--brand);color:var(--brand)}
+  section[id],div[id].controls{scroll-margin-top:14px}
+  /* upazila explorer */
+  .uctl{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .uctl input[type=search]{flex:2 1 200px}
+  .uctl select{flex:1 1 140px}
+  .upalist{margin-top:6px}
+  .uparow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;
+    border-top:1px solid var(--line);padding:10px 2px;cursor:pointer;color:inherit;font:inherit}
+  .uparow:first-child{border-top:0}
+  .uparow:hover{background:var(--surface2)}
+  .uparow .nm{flex:1;min-width:0}
+  .uparow .nm b{display:block;font-size:1.02rem}
+  .uparow .nm span{display:block;color:var(--muted);font-size:.88rem;overflow-wrap:anywhere}
+  .showall{font:inherit;font-weight:600;background:var(--surface2);color:var(--ink);border:1px solid var(--line);
+    border-radius:12px;padding:11px 20px;cursor:pointer;min-height:46px;margin-top:14px}
+  .showall:hover{border-color:var(--brand)}
+  /* district averages */
+  .davg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:10px}
+  .davg{display:flex;align-items:center;gap:12px;text-align:left;background:var(--surface2);
+    border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;color:inherit;font:inherit;width:100%}
+  .davg:hover{border-color:var(--brand)}
+  .davg .nm{flex:1;min-width:0}
+  .davg .nm b{display:block;font-size:1.02rem}
+  .davg .nm span{display:block;color:var(--muted);font-size:.86rem}
+  .subhead{font-size:1rem;margin:18px 0 10px}
+  .subhead:first-of-type{margin-top:4px}
+  /* hierarchy steps: upazila -> district -> division -> national */
+  .stephead{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+  .stepnum{flex:none;width:42px;height:42px;border-radius:50%;background:var(--brand);color:#fff;
+    display:grid;place-items:center;font-weight:800;font-size:1.15rem;margin-top:2px}
+  .stephead h2{margin:0 0 2px}
+  .stephead .hint{margin:0}
+  .national-box{display:grid;grid-template-columns:minmax(220px,.8fr) 1.2fr;gap:16px;align-items:center;
+    background:var(--brand-soft);border:1px solid var(--line);border-radius:16px;padding:20px}
+  .nat-lab{color:var(--muted);font-weight:600}
+  .nat-value{font-size:4rem;font-weight:800;line-height:1.05}
+  .nat-cat{font-size:1.15rem;font-weight:700}
+  .nat-detail{margin:0;padding-left:1.15em}
+  .nat-detail li{margin:4px 0}
+  .chain{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+  .chain span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:.92rem}
+  .chain b{color:var(--brand)}
+  #nationalAvg .stats{margin:16px 0 0}
+  @media (max-width:820px){ .national-box{grid-template-columns:1fr} }
+  @media (max-width:820px){
+    .stats{grid-template-columns:1fr 1fr}
+    .cols{grid-template-columns:1fr}
+    .legend{grid-template-columns:1fr 1fr 1fr}
+  }
+  @media (max-width:480px){
+    .legend{grid-template-columns:1fr 1fr}
+    .grid{grid-template-columns:1fr}
+    .divrow{grid-template-columns:86px 1fr 46px}
+    .hero-in::after{right:-120px;opacity:.55}
+    .poll{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-in">
+    <h1>Bangladesh AQI: Upazila → District → Division → National</h1>
+    <p>In order: first every <b>upazila by name</b> (495, with its location point at the upazila sadar — the Upazila Parishad town), then the <b>district average</b> (64 districts), then the <b>division average</b> (8 divisions), and finally the <b>national average</b> for Bangladesh. Each average is calculated from the upazilas below it.</p>
+    <div class="stamp"><span>Data as of: <b id="stampTime">—</b></span><span>Source: Open-Meteo (CAMS model)</span><span>495 upazilas → 64 district averages → 8 division averages → 1 national average</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="jumpnav" aria-label="Sections">
+    <a href="#upazilas">1 · Upazilas (495)</a>
+    <a href="#districtAvg">2 · District Average (64)</a>
+    <a href="#divisionAvg">3 · Division Average (8)</a>
+    <a href="#nationalAvg">4 · National Average</a>
+    <a href="#export">Export CSV</a>
+  </nav>
+
+  <!-- 1 · UPAZILAS BY NAME -->
+  <section class="sec" id="upazilas" aria-labelledby="upaH" style="margin-top:0">
+    <div class="stephead"><span class="stepnum" aria-hidden="true">1</span><div>
+      <h2 id="upaH">Upazila AQI — All 495 Upazilas by Name</h2>
+      <p class="hint" id="upaSummary">Every upazila with its location point at the upazila sadar (Upazila Parishad town). Tap an upazila for details and a map link.</p>
+    </div></div>
+    <div class="cols">
+      <section class="panel" aria-labelledby="upaWorstH">
+        <h2 id="upaWorstH"><span class="dot" style="background:var(--unh)"></span>5 Worst Upazilas</h2>
+        <p class="hint">Highest AQI among all 495 upazilas</p>
+        <div id="upaWorst"></div>
+      </section>
+      <section class="panel" aria-labelledby="upaBestH">
+        <h2 id="upaBestH"><span class="dot" style="background:var(--good)"></span>5 Cleanest Upazilas</h2>
+        <p class="hint">Lowest AQI among all 495 upazilas</p>
+        <div id="upaBest"></div>
+      </section>
+    </div>
+    <div class="legend" id="legend" aria-label="AQI categories"></div>
+    <div class="uctl">
+      <input type="search" id="upaQ" placeholder="Search an upazila… e.g. Teknaf" aria-label="Search an upazila">
+      <select id="upaDivSel" aria-label="Choose a division"></select>
+      <select id="upaDistSel" aria-label="Choose a district"></select>
+      <select id="upaCatSel" aria-label="Choose a category"></select>
+      <select id="upaSortSel" aria-label="Sort upazilas by">
+        <option value="desc">AQI: high → low (worst first)</option>
+        <option value="asc">AQI: low → high (best first)</option>
+        <option value="name">Upazila name (A–Z)</option>
+        <option value="district">District (A–Z), then AQI</option>
+      </select>
+    </div>
+    <p class="count" id="upaCount"></p>
+    <div class="upalist" id="upaList"></div>
+    <button type="button" class="showall" id="upaShowAll" hidden>Show all</button>
+  </section>
+
+  <!-- 2 · DISTRICT AVERAGE -->
+  <section class="sec" id="districtAvg" aria-labelledby="distAvgH">
+    <div class="stephead"><span class="stepnum" aria-hidden="true">2</span><div>
+      <h2 id="distAvgH">District Average AQI — 64 Districts</h2>
+      <p class="hint">Mean AQI of each district's upazilas, worst first. Tap a district to see its upazilas in step 1 above.</p>
+    </div></div>
+    <div class="davg-grid" id="distAvgGrid"></div>
+  </section>
+
+  <!-- 3 · DIVISION AVERAGE -->
+  <section class="sec" id="divisionAvg" aria-labelledby="divH">
+    <div class="stephead"><span class="stepnum" aria-hidden="true">3</span><div>
+      <h2 id="divH">Division Average AQI — 8 Divisions</h2>
+      <p class="hint">Mean AQI of all upazilas in each division, worst first</p>
+    </div></div>
+    <div id="divBars"></div>
+  </section>
+
+  <!-- 4 · NATIONAL AVERAGE -->
+  <section class="sec" id="nationalAvg" aria-labelledby="natH">
+    <div class="stephead"><span class="stepnum" aria-hidden="true">4</span><div>
+      <h2 id="natH">National Average AQI — Bangladesh</h2>
+      <p class="hint">Mean AQI of all 495 upazilas in the country</p>
+    </div></div>
+    <div id="nationalBox"></div>
+    <section class="stats" id="stats" aria-label="National summary"></section>
+  </section>
+
+  <section class="sec" aria-labelledby="guideH">
+    <h2 id="guideH">What the AQI Categories Mean</h2>
+    <p class="hint">Health guidance on the US AQI scale (0–500+)</p>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Category</th><th>AQI</th><th>Guidance</th></tr></thead>
+      <tbody id="guide"></tbody>
+    </table>
+    </div>
+  </section>
+
+  <!-- supplementary: district town point + area -->
+  <section id="districtDetails" aria-labelledby="distDetailH">
+    <div class="sec">
+      <h2 id="distDetailH">District Details — Town Point, Area &amp; Pollutants</h2>
+      <p class="hint">Extra detail for the 64 districts: AQI at the district town point, area (km²), PM2.5, PM10, CO, NO₂ and O₃. The averages in steps 2–4 above come from the upazilas, not from these town points.</p>
+      <div class="cols" style="margin-bottom:0">
+        <section class="panel" aria-labelledby="worstH">
+          <h2 id="worstH"><span class="dot" style="background:var(--unh)"></span>5 Worst Districts</h2>
+          <p class="hint">Highest AQI at the district town point</p>
+          <div id="worst"></div>
+        </section>
+        <section class="panel" aria-labelledby="bestH">
+          <h2 id="bestH"><span class="dot" style="background:var(--good)"></span>5 Cleanest Districts</h2>
+          <p class="hint">Lowest AQI at the district town point</p>
+          <div id="best"></div>
+        </section>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="ctlrow">
+        <input type="search" id="q" placeholder="Search a district… e.g. Jamalpur" aria-label="Search a district">
+        <select id="divSel" aria-label="Choose a division"></select>
+        <select id="sortSel" aria-label="Sort by">
+          <option value="desc">AQI: high → low (worst first)</option>
+          <option value="asc">AQI: low → high (best first)</option>
+          <option value="name">District name (A–Z)</option>
+          <option value="areaDesc">Area: largest first</option>
+          <option value="areaAsc">Area: smallest first</option>
+        </select>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+      <p class="count" id="count"></p>
+    </div>
+    <div class="grid" id="districts" aria-label="AQI of all districts"></div>
+  </section>
+
+  <section class="sec" id="export" aria-labelledby="exportH">
+    <h2 id="exportH">Export Data</h2>
+    <p class="hint">CSV files ready to open in Excel, Google Sheets or Python — with location point (latitude, longitude), US AQI, category and PM2.5. The full hierarchy file follows the same order as this page: upazilas first, then district averages, then division averages, then the national average.</p>
+    <h3 class="subhead">Upazila → District → Division → National</h3>
+    <div class="btnrow">
+      <button class="dl" id="dlHierarchyBtn" type="button">Export CSV — full hierarchy (upazila → district → division → national)</button>
+      <button class="dl secondary" id="dlUpaAllBtn" type="button">Export CSV — all 495 upazilas</button>
+      <button class="dl secondary" id="dlUpaFilteredBtn" type="button">Export CSV — current upazila filter</button>
+      <button class="dl secondary" id="dlDistAvgBtn" type="button">Export CSV — district averages (64)</button>
+      <button class="dl secondary" id="dlDivAvgBtn" type="button">Export CSV — division averages (8)</button>
+      <button class="dl secondary" id="dlNationalBtn" type="button">Export CSV — national average</button>
+    </div>
+    <h3 class="subhead">District details &amp; this page</h3>
+    <div class="btnrow">
+      <button class="dl secondary" id="dlAllBtn" type="button">Export CSV — all 64 districts</button>
+      <button class="dl secondary" id="dlFilteredBtn" type="button">Export CSV — current district filter</button>
+      <button class="dl secondary" id="dlHtmlBtn" type="button">Download index.html</button>
+    </div>
+  </section>
+
+  <footer>
+    <p><b>Method:</b> US AQI and pollutant values come from the Open-Meteo Air Quality API (CAMS atmospheric model) at each place's latitude–longitude point. These are modelled values, not readings from a ground station in every upazila, so they can differ somewhat from a nearby station (e.g. WAQI). Upazila points are the upazila sadar (Upazila Parishad town) capital point from UN OCHA HDX COD-AB for 437 upazilas; the other 58 use the HDX admin reference point — the point is at the sadar town, not the exact parishad building. A district average is the mean of that district's upazilas, a division average is the mean of that division's upazilas, and the national average is the mean of all 495 upazilas. District areas (km²) are from the standard district table. The lower the AQI, the cleaner the air.</p>
+    <p>Sources: <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">Open-Meteo Air Quality API</a> · <a href="https://data.humdata.org/dataset/cod-ab-bgd" target="_blank" rel="noopener">UN OCHA HDX — Bangladesh administrative boundaries (upazila points)</a> · <a href="https://en.wikipedia.org/wiki/Districts_of_Bangladesh" target="_blank" rel="noopener">Districts of Bangladesh (area table)</a></p>
+  </footer>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <div class="dlg-in" id="dlgIn"></div>
+</dialog>
+
+<script>
+"use strict";
+/* Snapshot baked at build time. Fields: en,bn,division,lat,lon,aqi,pm25,pm10,co,no2,o3 */
+var AS_OF = "15 December 2026, 4:00 PM (Asia/Dhaka)";
+var DATA = [["Dhaka","ঢাকা","Dhaka",23.8103,90.4125,199,54.9,58.4,914.0,18.3,104.0],["Faridpur","ফরিদপুর","Dhaka",23.607,89.8429,196,52.3,55.4,441.0,6.1,115.0],["Gazipur","গাজীপুর","Dhaka",23.9999,90.4203,199,54.9,58.4,331.0,18.3,104.0],["Gopalganj","গোপালগঞ্জ","Dhaka",23.005,89.8266,200,47.1,49.9,424.0,7.7,114.0],["Jamalpur","জামালপুর","Mymensingh",24.9375,89.9378,189,67.3,72.4,378.0,4.9,125.0],["Kishoreganj","কিশোরগঞ্জ","Dhaka",24.426,90.9821,195,53.6,57.4,273.0,6.7,113.0],["Madaripur","মাদারীপুর","Dhaka",23.1641,90.1897,200,47.1,49.9,414.0,7.7,114.0],["Manikganj","মানিকগঞ্জ","Dhaka",23.8644,90.0047,193,58.8,62.4,420.0,4.6,117.0],["Munshiganj","মুন্সীগঞ্জ","Dhaka",23.5422,90.5305,205,58.9,62.2,336.0,35.5,97.0],["Mymensingh","ময়মনসিংহ","Mymensingh",24.7471,90.4203,196,63.3,68.0,537.0,21.3,111.0],["Narayanganj","নারায়ণগঞ্জ","Dhaka",23.6238,90.5,205,58.9,62.2,386.0,35.5,97.0],["Narsingdi","নরসিংদী","Dhaka",23.9322,90.715,199,60.8,65.0,351.0,19.8,111.0],["Netrokona","নেত্রকোণা","Mymensingh",24.87,90.727,209,49.9,54.0,518.0,12.7,111.0],["Rajbari","রাজবাড়ী","Dhaka",23.7574,89.6444,195,56.8,59.6,396.0,10.0,125.0],["Shariatpur","শরীয়তপুর","Dhaka",23.2423,90.4348,197,52.5,55.2,368.0,10.3,121.0],["Sherpur","শেরপুর","Mymensingh",25.0205,90.0153,184,68.0,73.6,441.0,9.3,130.0],["Tangail","টাঙ্গাইল","Dhaka",24.2513,89.9167,190,59.6,63.8,370.0,6.8,115.0],["Bandarban","বান্দরবান","Chattogram",22.1953,92.2184,163,47.6,54.4,285.0,3.4,103.0],["Brahmanbaria","ব্রাহ্মণবাড়িয়া","Chattogram",23.9571,91.1115,196,57.7,62.9,273.0,15.8,112.0],["Chandpur","চাঁদপুর","Chattogram",23.2333,90.65,189,55.3,59.0,261.0,6.6,132.0],["Chattogram","চট্টগ্রাম","Chattogram",22.3569,91.7832,162,82.0,91.5,513.0,3.2,136.0],["Cumilla","কুমিল্লা","Chattogram",23.4607,91.1809,192,66.8,72.4,335.0,11.4,123.0],["Cox's Bazar","কক্সবাজার","Chattogram",21.4272,92.0058,157,77.1,87.5,309.0,5.1,149.0],["Feni","ফেনী","Chattogram",23.0159,91.3976,189,72.2,78.2,363.0,9.2,132.0],["Khagrachhari","খাগড়াছড়ি","Chattogram",23.1193,91.9847,164,71.2,78.9,349.0,2.5,104.0],["Lakshmipur","লক্ষ্মীপুর","Chattogram",22.9447,90.8282,182,51.2,54.7,237.0,3.5,130.0],["Noakhali","নোয়াখালী","Chattogram",22.8246,91.1017,178,69.6,75.7,328.0,4.8,134.0],["Rangamati","রাঙামাটি","Chattogram",22.7324,92.2985,158,46.0,52.3,227.0,2.5,100.0],["Bagerhat","বাগেরহাট","Khulna",22.6602,89.7895,200,46.6,49.2,401.0,12.8,124.0],["Chuadanga","চুয়াডাঙ্গা","Khulna",23.6402,88.8418,187,57.4,60.1,395.0,7.9,133.0],["Jashore","যশোর","Khulna",23.1634,89.2182,197,56.1,58.8,397.0,10.5,129.0],["Jhenaidah","ঝিনাইদহ","Khulna",23.5448,89.1726,190,56.8,59.5,390.0,8.3,129.0],["Khulna","খুলনা","Khulna",22.8456,89.5403,200,46.6,49.2,584.0,12.8,124.0],["Kushtia","কুষ্টিয়া","Khulna",23.9013,89.1206,182,56.1,59.0,359.0,5.4,133.0],["Magura","মাগুরা","Khulna",23.4873,89.4198,195,56.8,59.6,386.0,10.0,125.0],["Meherpur","মেহেরপুর","Khulna",23.7622,88.6318,187,57.4,60.1,427.0,7.9,133.0],["Narail","নড়াইল","Khulna",23.1725,89.5126,200,53.6,56.3,427.0,11.8,122.0],["Satkhira","সাতক্ষীরা","Khulna",22.7185,89.0705,196,49.8,52.5,374.0,8.7,134.0],["Bogura","বগুড়া","Rajshahi",24.8465,89.3776,177,57.6,61.2,488.0,12.0,121.0],["Joypurhat","জয়পুরহাট","Rajshahi",25.0968,89.0207,171,57.3,61.7,492.0,10.2,117.0],["Naogaon","নওগাঁ","Rajshahi",24.7936,88.9318,167,53.6,56.9,461.0,9.1,130.0],["Natore","নাটোর","Rajshahi",24.4206,89.0,182,59.3,62.6,483.0,6.6,131.0],["Chapainawabganj","চাঁপাইনবাবগঞ্জ","Rajshahi",24.5965,88.2775,158,51.0,54.4,433.0,11.0,139.0],["Pabna","পাবনা","Rajshahi",24.0064,89.2372,182,56.1,59.0,370.0,5.4,133.0],["Rajshahi","রাজশাহী","Rajshahi",24.3745,88.6042,171,56.5,59.6,440.0,9.8,135.0],["Sirajganj","সিরাজগঞ্জ","Rajshahi",24.4533,89.7007,187,61.0,65.0,380.0,5.9,125.0],["Dinajpur","দিনাজপুর","Rangpur",25.6279,88.6332,164,53.3,58.1,527.0,10.1,119.0],["Gaibandha","গাইবান্ধা","Rangpur",25.3288,89.5281,177,63.6,68.7,483.0,6.8,128.0],["Kurigram","কুড়িগ্রাম","Rangpur",25.8072,89.6295,186,67.1,73.8,438.0,7.1,116.0],["Lalmonirhat","লালমনিরহাট","Rangpur",25.9923,89.2847,173,61.5,67.8,429.0,6.6,118.0],["Nilphamari","নীলফামারী","Rangpur",25.931,88.856,165,56.7,61.9,412.0,5.3,123.0],["Panchagarh","পঞ্চগড়","Rangpur",26.3411,88.5542,170,56.3,61.7,388.0,5.2,125.0],["Rangpur","রংপুর","Rangpur",25.7439,89.2752,170,60.8,66.4,410.0,6.2,121.0],["Thakurgaon","ঠাকুরগাঁও","Rangpur",26.0337,88.4617,157,47.0,51.1,396.0,4.7,125.0],["Barguna","বরগুনা","Barishal",22.1596,90.1263,184,47.8,50.9,360.0,1.9,113.0],["Barishal","বরিশাল","Barishal",22.701,90.3535,190,48.0,50.8,298.0,5.2,122.0],["Bhola","ভোলা","Barishal",22.6859,90.6482,182,51.2,54.7,270.0,3.5,130.0],["Jhalokati","ঝালকাঠি","Barishal",22.6406,90.1987,199,43.2,45.9,346.0,6.4,117.0],["Patuakhali","পটুয়াখালী","Barishal",22.3596,90.3299,187,50.3,53.4,359.0,3.1,121.0],["Pirojpur","পিরোজপুর","Barishal",22.5791,89.975,197,46.8,49.5,317.0,4.2,112.0],["Habiganj","হবিগঞ্জ","Sylhet",24.3745,91.4155,178,68.7,76.4,408.0,13.5,129.0],["Moulvibazar","মৌলভীবাজার","Sylhet",24.4829,91.7774,178,68.7,76.4,388.0,13.5,129.0],["Sunamganj","সুনামগঞ্জ","Sylhet",25.0658,91.395,173,49.2,54.2,360.0,3.0,115.0],["Sylhet","সিলেট","Sylhet",24.9045,91.8611,169,67.3,76.4,496.0,8.0,123.0]];
+
+/* District area in km² (standard district table, BBS-based) */
+var AREA_KM2 = {
+  "Dhaka":1464,"Faridpur":2053,"Gazipur":1806,"Gopalganj":1469,"Kishoreganj":2689,"Madaripur":1125,
+  "Manikganj":1384,"Munshiganj":1004,"Narayanganj":684,"Narsingdi":1150,"Rajbari":1092,"Shariatpur":1174,"Tangail":3414,
+  "Bandarban":4479,"Brahmanbaria":1881,"Chandpur":1645,"Chattogram":5283,"Cumilla":3146,"Cox's Bazar":2492,
+  "Feni":990,"Khagrachhari":2749,"Lakshmipur":1440,"Noakhali":3686,"Rangamati":6116,
+  "Bagerhat":3959,"Chuadanga":1174,"Jashore":2607,"Jhenaidah":1965,"Khulna":4394,"Kushtia":1609,
+  "Magura":1039,"Meherpur":742,"Narail":968,"Satkhira":3817,
+  "Bogura":2899,"Chapainawabganj":1703,"Joypurhat":1012,"Naogaon":3436,"Natore":1900,"Pabna":2376,
+  "Rajshahi":2425,"Sirajganj":2402,
+  "Dinajpur":3444,"Gaibandha":2115,"Kurigram":2245,"Lalmonirhat":1247,"Nilphamari":1547,
+  "Panchagarh":1405,"Rangpur":2401,"Thakurgaon":1781,
+  "Barguna":1831,"Barishal":2785,"Bhola":3403,"Jhalokati":707,"Patuakhali":3221,"Pirojpur":1278,
+  "Habiganj":2637,"Moulvibazar":2799,"Sunamganj":3747,"Sylhet":3452,
+  "Jamalpur":2115,"Mymensingh":4395,"Netrokona":2794,"Sherpur":1365
+};
+
+var DIVISIONS = ["Dhaka","Chattogram","Khulna","Rajshahi","Rangpur","Barishal","Sylhet","Mymensingh"];
+var CATS = [
+  {max:50,  name:"Good", short:"Good", hex:"#0a8a4a", range:"0–50",
+   advice:"Air is clean. Outdoor activity and exercise are fine for everyone."},
+  {max:100, name:"Moderate", short:"Moderate", hex:"#c9a100", range:"51–100",
+   advice:"Air quality is acceptable. Unusually sensitive people may feel slight discomfort."},
+  {max:150, name:"Unhealthy for Sensitive Groups", short:"Sensitive Groups", hex:"#e07b00", range:"101–150",
+   advice:"Children, older adults and people with asthma or heart disease should reduce long or heavy outdoor exertion."},
+  {max:200, name:"Unhealthy", short:"Unhealthy", hex:"#d62828", range:"151–200",
+   advice:"Everyone may begin to feel health effects. Wear a mask outdoors and avoid long stays or heavy exercise outside."},
+  {max:300, name:"Very Unhealthy", short:"Very Unhealthy", hex:"#7b2d8b", range:"201–300",
+   advice:"Health alert: risk is increased for everyone. Avoid going out unless necessary; use a good mask (N95) and keep windows closed."},
+  {max:1e9, name:"Hazardous", short:"Hazardous", hex:"#7e0023", range:"301+",
+   advice:"Emergency conditions. Everyone should stay indoors; if going out is unavoidable, an N95 mask is essential."}
+];
+function cat(aqi){ for(var i=0;i<CATS.length;i++) if(aqi<=CATS[i].max) return CATS[i]; return CATS[5]; }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+function fmt(n){ return Number(n).toLocaleString("en-US"); }
+
+var rows = DATA.map(function(d){
+  var area = AREA_KM2[d[0]] || null;
+  return {en:d[0],bn:d[1],div:d[2],lat:d[3],lon:d[4],aqi:d[5],pm25:d[6],pm10:d[7],co:d[8],no2:d[9],o3:d[10],
+          areaKm2:area, areaSqMi: area ? Math.round(area*0.386102*10)/10 : null};
+});
+var byDesc = rows.slice().sort(function(a,b){return b.aqi-a.aqi;});
+byDesc.forEach(function(r,i){ r.rank=i+1; });
+
+/* Upazila snapshot, same time/source as districts.
+   Fields: upazila,district,division,lat,lon,aqi,pm25,src (0 = upazila sadar capital point, 1 = admin reference point).
+   Points: UN OCHA HDX COD-AB (admincapitals / adminpoints). City corporations excluded — 495 upazilas. */
+var UPA = [["Amtali","Barguna","Barishal",22.134148,90.229743,179,51.1,0],["Bamna","Barguna","Barishal",22.308846,90.093818,197,46.8,0],["Barguna Sadar","Barguna","Barishal",22.181681,90.156006,184,47.8,1],["Betagi","Barguna","Barishal",22.410798,90.159838,197,46.8,0],["Patharghata","Barguna","Barishal",22.037285,89.968706,184,47.8,0],["Taltali","Barguna","Barishal",21.984565,90.083612,184,47.8,0],["Agailjhara","Barishal","Barishal",22.97185,90.158793,199,43.2,0],["Babuganj","Barishal","Barishal",22.798036,90.301293,190,48.0,0],["Bakerganj","Barishal","Barishal",22.54032,90.332219,187,50.3,0],["Banaripara","Barishal","Barishal",22.783489,90.159408,199,43.2,0],["Barishal Sadar (Kotwali)","Barishal","Barishal",22.686909,90.377926,190,48.0,0],["Gaurnadi","Barishal","Barishal",22.97513,90.230974,190,48.0,0],["Hijla","Barishal","Barishal",22.926122,90.554947,190,48.0,0],["Mehendiganj","Barishal","Barishal",22.823263,90.527597,190,48.0,0],["Muladi","Barishal","Barishal",22.913283,90.410801,190,48.0,0],["Ujirpur","Barishal","Barishal",22.82378,90.250557,190,48.0,0],["Bhola Sadar","Bhola","Barishal",22.753447,90.634967,182,51.2,1],["Borhanuddin","Bhola","Barishal",22.501254,90.729334,177,53.6,0],["Charfasson","Bhola","Barishal",22.186299,90.760061,166,59.8,0],["Daulatkhan","Bhola","Barishal",22.601435,90.746011,182,51.2,0],["Lalmohan","Bhola","Barishal",22.341058,90.733433,177,53.6,0],["Monpura","Bhola","Barishal",22.230668,90.971895,177,53.6,0],["Tazumuddin","Bhola","Barishal",22.416243,90.841688,177,53.6,0],["Jhalokathi Sadar","Jhalokati","Barishal",22.706411,90.219235,190,48.0,1],["Kanthalia","Jhalokati","Barishal",22.401904,90.122825,197,46.8,0],["Nalchhity","Jhalokati","Barishal",22.634738,90.270331,190,48.0,0],["Rajapur","Jhalokati","Barishal",22.57043,90.143556,197,46.8,0],["Bauphal","Patuakhali","Barishal",22.416813,90.558951,187,50.3,0],["Dashmina","Patuakhali","Barishal",22.283246,90.562203,187,50.3,0],["Dumki","Patuakhali","Barishal",22.460362,90.38775,187,50.3,0],["Galachipa","Patuakhali","Barishal",22.16705,90.409399,179,51.1,0],["Kalapara","Patuakhali","Barishal",21.986005,90.223218,179,51.1,0],["Mirzaganj","Patuakhali","Barishal",22.355287,90.220953,187,50.3,0],["Patuakhali Sadar","Patuakhali","Barishal",22.327501,90.322766,187,50.3,1],["Rangabali","Patuakhali","Barishal",21.914459,90.385831,179,51.1,0],["Bhandaria","Pirojpur","Barishal",22.487683,90.064378,197,46.8,0],["Indurkani","Pirojpur","Barishal",22.483962,89.964359,197,46.8,0],["Kawkhali","Pirojpur","Barishal",22.626128,90.059277,199,43.2,0],["Mathbaria","Pirojpur","Barishal",22.287592,89.959272,197,46.8,0],["Nazirpur","Pirojpur","Barishal",22.729367,89.960879,199,43.2,0],["Nesarabad (Swarupkathi)","Pirojpur","Barishal",22.747342,90.101442,199,43.2,0],["Pirojpur Sadar","Pirojpur","Barishal",22.628961,89.983121,199,43.2,1],["Alikadam","Bandarban","Chattogram",21.658836,92.318587,161,51.0,0],["Bandarban Sadar","Bandarban","Chattogram",22.244139,92.212771,163,45.1,1],["Lama","Bandarban","Chattogram",21.755316,92.212856,161,51.0,0],["Naikkhongchhari","Bandarban","Chattogram",21.427559,92.178053,157,77.1,0],["Rowangchhari","Bandarban","Chattogram",22.178619,92.335447,163,47.6,0],["Ruma","Bandarban","Chattogram",22.04927,92.409248,163,47.6,0],["Thanchi","Bandarban","Chattogram",21.822613,92.430958,163,47.6,0],["Akhaura","Brahmanbaria","Chattogram",23.868122,91.208884,196,57.7,0],["Ashuganj","Brahmanbaria","Chattogram",24.036903,91.010312,196,57.7,0],["Banchharampur","Brahmanbaria","Chattogram",23.778277,90.805862,196,60.5,0],["Bijoynagar","Brahmanbaria","Chattogram",23.970465,91.219352,196,57.7,1],["Brahmanbaria Sadar","Brahmanbaria","Chattogram",23.908781,91.127204,196,57.7,1],["Kasba","Brahmanbaria","Chattogram",23.746715,91.145893,192,66.8,0],["Nabinagar","Brahmanbaria","Chattogram",23.884696,90.969994,199,60.8,0],["Nasirnagar","Brahmanbaria","Chattogram",24.192846,91.194643,196,57.7,0],["Sarail","Brahmanbaria","Chattogram",24.074239,91.112261,196,57.7,0],["Chandpur Sadar","Chandpur","Chattogram",23.239789,90.658131,189,55.3,1],["Faridganj","Chandpur","Chattogram",23.128294,90.754796,189,55.3,0],["Haimchar","Chandpur","Chattogram",23.095848,90.662707,189,55.3,0],["Hajiganj","Chandpur","Chattogram",23.251294,90.852612,189,55.3,0],["Kachua","Chandpur","Chattogram",23.342895,90.891612,189,55.3,0],["Matlab Dakkhin","Chandpur","Chattogram",23.34597,90.706272,189,55.3,0],["Matlab Uttar","Chandpur","Chattogram",23.432161,90.618417,196,60.5,0],["Shahrasti","Chandpur","Chattogram",23.229034,90.950342,189,55.3,0],["Anwara","Chattogram","Chattogram",22.225151,91.902223,170,71.2,0],["Banshkhali","Chattogram","Chattogram",22.008492,91.947825,158,72.9,0],["Boalkhali","Chattogram","Chattogram",22.371742,91.909504,170,71.2,0],["Chandanaish","Chattogram","Chattogram",22.160928,92.066035,158,72.9,0],["Fatikchhari","Chattogram","Chattogram",22.687365,91.790257,173,78.5,0],["Hathazari","Chattogram","Chattogram",22.505109,91.80886,170,71.2,0],["Karnaphuli","Chattogram","Chattogram",22.295001,91.847285,170,71.2,1],["Lohagara","Chattogram","Chattogram",22.04426,92.10792,158,72.9,0],["Mirsarai","Chattogram","Chattogram",22.893673,91.534473,173,78.5,0],["Patiya","Chattogram","Chattogram",22.299056,91.977652,170,71.2,0],["Rangunia","Chattogram","Chattogram",22.46934,92.056241,170,71.2,0],["Raozan","Chattogram","Chattogram",22.527706,91.920762,170,71.2,0],["Sandwip","Chattogram","Chattogram",22.486468,91.484815,162,82.0,0],["Satkania","Chattogram","Chattogram",22.074247,92.057624,158,72.9,0],["Sitakunda","Chattogram","Chattogram",22.61804,91.658661,173,78.5,0],["Chakaria","Cox's Bazar","Chattogram",21.766273,92.076021,157,77.1,0],["Coxs Bazar Sadar","Cox's Bazar","Chattogram",21.455644,92.012492,157,77.1,1],["Eidgaon","Cox's Bazar","Chattogram",21.553636,92.066878,157,77.1,0],["Kutubdia","Cox's Bazar","Chattogram",21.814192,91.855534,158,72.9,0],["Maheshkhali","Cox's Bazar","Chattogram",21.539849,91.955366,157,77.1,0],["Pekua","Cox's Bazar","Chattogram",21.800795,91.920854,158,72.9,0],["Ramu","Cox's Bazar","Chattogram",21.44549,92.099628,157,77.1,0],["Teknaf","Cox's Bazar","Chattogram",20.868457,92.298748,146,54.0,0],["Ukhia","Cox's Bazar","Chattogram",21.242147,92.139902,153,74.0,0],["Adarsha Sadar","Cumilla","Chattogram",23.479458,91.118219,192,66.8,0],["Barura","Cumilla","Chattogram",23.376189,91.054336,189,72.2,0],["Brahmanpara","Cumilla","Chattogram",23.614846,91.107138,192,66.8,0],["Burichang","Cumilla","Chattogram",23.559842,91.125932,192,66.8,0],["Chandina","Cumilla","Chattogram",23.488376,91.007812,192,66.8,0],["Chauddagram","Cumilla","Chattogram",23.224766,91.313492,189,72.2,0],["Daudkandi","Cumilla","Chattogram",23.537348,90.715246,196,60.5,0],["Debidwar","Cumilla","Chattogram",23.600157,90.987439,196,60.5,0],["Homna","Cumilla","Chattogram",23.682466,90.780104,196,60.5,0],["Laksam","Cumilla","Chattogram",23.236265,91.119827,189,72.2,0],["Lalmai","Cumilla","Chattogram",23.340467,91.146787,189,72.2,0],["Manoharganj","Cumilla","Chattogram",23.161966,91.057158,189,72.2,0],["Meghna","Cumilla","Chattogram",23.635542,90.70639,196,60.5,0],["Muradnagar","Cumilla","Chattogram",23.641049,90.926599,196,60.5,0],["Nangalkot","Cumilla","Chattogram",23.169594,91.198181,189,72.2,0],["Sadar Dakkhin","Cumilla","Chattogram",23.376532,91.24076,189,72.2,0],["Titas","Cumilla","Chattogram",23.607673,90.798396,196,60.5,0],["Chhagalnaiya","Feni","Chattogram",23.03987,91.514826,175,76.4,0],["Daganbhuiyan","Feni","Chattogram",22.937202,91.302693,178,69.6,0],["Feni Sadar","Feni","Chattogram",22.975112,91.421114,173,78.5,1],["Fulgazi","Feni","Chattogram",23.15547,91.432647,175,76.4,0],["Parashuram","Feni","Chattogram",23.215108,91.443717,175,76.4,0],["Sonagazi","Feni","Chattogram",22.84968,91.390571,178,69.6,0],["Dighinala","Khagrachhari","Chattogram",23.242646,92.066728,164,71.2,0],["Guimara","Khagrachhari","Chattogram",22.956954,91.87484,167,72.2,0],["Khagrachhari Sadar","Khagrachhari","Chattogram",23.120878,92.016917,164,71.2,1],["Lakkhichhari","Khagrachhari","Chattogram",22.795508,91.909904,167,72.2,0],["Mahalchhari","Khagrachhari","Chattogram",22.936009,92.029407,167,72.2,0],["Manikchhari","Khagrachhari","Chattogram",22.847333,91.837136,167,72.2,0],["Matiranga","Khagrachhari","Chattogram",23.044451,91.868492,164,71.2,0],["Panchhari","Khagrachhari","Chattogram",23.295105,91.896891,164,71.2,0],["Ramgarh","Khagrachhari","Chattogram",22.996308,91.737661,173,78.5,0],["Kamalnagar","Lakshmipur","Chattogram",22.751671,90.905634,182,51.2,0],["Lakshmipur Sadar","Lakshmipur","Chattogram",22.926728,90.872166,182,51.2,1],["Raipur","Lakshmipur","Chattogram",23.038394,90.768068,189,55.3,0],["Ramganj","Lakshmipur","Chattogram",23.102675,90.858822,189,55.3,0],["Ramgati","Lakshmipur","Chattogram",22.590389,90.995449,177,53.6,0],["Begumganj","Noakhali","Chattogram",22.946387,91.121731,178,69.6,0],["Chatkhil","Noakhali","Chattogram",23.063094,90.972361,189,55.3,0],["Companiganj","Noakhali","Chattogram",22.873054,91.27845,178,69.6,0],["Hatiya","Noakhali","Chattogram",22.28773,91.126577,166,71.5,0],["Kabirhat","Noakhali","Chattogram",22.835711,91.203344,178,69.6,0],["Noakhali Sadar","Noakhali","Chattogram",22.801285,91.062163,178,69.6,1],["Senbag","Noakhali","Chattogram",22.989291,91.233885,178,69.6,0],["Sonaimuri","Noakhali","Chattogram",23.03505,91.097705,189,72.2,0],["Subarnachar","Noakhali","Chattogram",22.607493,91.207522,178,69.6,0],["Baghaichhari","Rangamati","Chattogram",23.167811,92.194834,164,71.2,0],["Barkal","Rangamati","Chattogram",22.725771,92.374339,158,46.0,0],["Belaichhari","Rangamati","Chattogram",22.504597,92.339323,163,45.1,0],["Jurachhari","Rangamati","Chattogram",22.673908,92.381109,158,46.0,0],["Kaptai","Rangamati","Chattogram",22.500116,92.215599,163,45.1,0],["Kawkhali","Rangamati","Chattogram",22.627427,92.036133,167,72.2,0],["Langadu","Rangamati","Chattogram",22.972987,92.198421,167,72.2,0],["Naniarchar","Rangamati","Chattogram",22.852627,92.105132,167,72.2,0],["Rajasthali","Rangamati","Chattogram",22.360182,92.252047,163,45.1,0],["Rangamati Sadar","Rangamati","Chattogram",22.595868,92.22668,163,45.1,1],["Dhamrai","Dhaka","Dhaka",23.918348,90.214207,199,54.9,0],["Dohar","Dhaka","Dhaka",23.617402,90.120879,196,52.3,0],["Keraniganj","Dhaka","Dhaka",23.700501,90.382644,205,58.9,0],["Nawabganj","Dhaka","Dhaka",23.660517,90.160476,196,52.3,0],["Savar","Dhaka","Dhaka",23.8477,90.2587,199,54.9,0],["Alfadanga","Faridpur","Dhaka",23.291545,89.703899,200,53.6,0],["Bhanga","Faridpur","Dhaka",23.384898,89.98028,200,47.1,0],["Boalmari","Faridpur","Dhaka",23.385456,89.681615,200,53.6,0],["Char Bhadrasan","Faridpur","Dhaka",23.56443,89.992979,196,52.3,0],["Faridpur Sadar","Faridpur","Dhaka",23.619668,89.82373,196,52.3,1],["Madhukhali","Faridpur","Dhaka",23.543441,89.625506,195,56.8,0],["Nagarkanda","Faridpur","Dhaka",23.417025,89.890205,196,52.3,0],["Sadarpur","Faridpur","Dhaka",23.470839,90.025143,196,52.3,0],["Saltha","Faridpur","Dhaka",23.495707,89.756987,195,56.8,0],["Gazipur Sadar","Gazipur","Dhaka",24.123928,90.386946,199,54.9,0],["Kaliakair","Gazipur","Dhaka",24.077578,90.209727,199,54.9,0],["Kaliganj","Gazipur","Dhaka",23.921512,90.565217,199,54.9,0],["Kapasia","Gazipur","Dhaka",24.111925,90.566303,199,54.9,0],["Sreepur","Gazipur","Dhaka",24.198876,90.478198,199,54.9,0],["Gopalganj Sadar","Gopalganj","Dhaka",23.065599,89.899565,200,47.1,1],["Kashiani","Gopalganj","Dhaka",23.23649,89.720452,200,53.6,0],["Kotalipara","Gopalganj","Dhaka",22.992008,90.000354,199,43.2,0],["Muksudpur","Gopalganj","Dhaka",23.31469,89.869677,200,47.1,0],["Tungipara","Gopalganj","Dhaka",22.905374,89.899078,199,43.2,0],["Austagram","Kishoreganj","Dhaka",24.274338,91.104981,194,48.4,0],["Bajitpur","Kishoreganj","Dhaka",24.214666,90.952348,195,53.6,0],["Bhairab","Kishoreganj","Dhaka",24.056768,90.98002,199,60.8,0],["Hossainpur","Kishoreganj","Dhaka",24.416866,90.655373,195,53.6,0],["Itna","Kishoreganj","Dhaka",24.526964,91.097043,194,48.4,0],["Karimganj","Kishoreganj","Dhaka",24.465123,90.869023,195,53.6,0],["Katiadi","Kishoreganj","Dhaka",24.250296,90.796222,195,53.6,0],["Kishoreganj Sadar","Kishoreganj","Dhaka",24.417384,90.777157,195,53.6,1],["Kuliarchar","Kishoreganj","Dhaka",24.151507,90.932231,199,60.8,0],["Mithamain","Kishoreganj","Dhaka",24.414846,91.054762,194,48.4,0],["Nikli","Kishoreganj","Dhaka",24.331394,90.933937,195,53.6,0],["Pakundia","Kishoreganj","Dhaka",24.328754,90.680561,195,53.6,0],["Tarail","Kishoreganj","Dhaka",24.54923,90.891291,195,53.6,0],["Dasar","Madaripur","Dhaka",23.097272,90.171127,200,47.1,1],["Kalkini","Madaripur","Dhaka",23.078131,90.221737,197,52.5,0],["Madaripur Sadar","Madaripur","Dhaka",23.197784,90.196464,200,47.1,1],["Rajoir","Madaripur","Dhaka",23.209502,90.047407,200,47.1,0],["Shibchar","Madaripur","Dhaka",23.34728,90.169723,200,47.1,0],["Daulatpur","Manikganj","Dhaka",23.968682,89.833754,193,58.8,0],["Ghior","Manikganj","Dhaka",23.899589,89.871971,193,58.8,0],["Harirampur","Manikganj","Dhaka",23.749532,89.974537,196,52.3,0],["Manikganj Sadar","Manikganj","Dhaka",23.846728,90.023451,193,58.8,1],["Saturia","Manikganj","Dhaka",23.971434,90.037191,193,58.8,0],["Shibalay","Manikganj","Dhaka",23.84656,89.820854,193,58.8,0],["Singair","Manikganj","Dhaka",23.815205,90.138425,193,58.8,0],["Gazaria","Munshiganj","Dhaka",23.557693,90.652384,196,60.5,0],["Louhajang","Munshiganj","Dhaka",23.469123,90.335743,205,58.9,0],["Munshiganj Sadar","Munshiganj","Dhaka",23.527885,90.522531,205,58.9,1],["Sirajdikhan","Munshiganj","Dhaka",23.572906,90.38022,205,58.9,0],["Sreenagar","Munshiganj","Dhaka",23.543692,90.292094,205,58.9,0],["Tongibari","Munshiganj","Dhaka",23.510287,90.465968,205,58.9,0],["Araihazar","Narayanganj","Dhaka",23.802087,90.710986,199,60.8,0],["Bandar","Narayanganj","Dhaka",23.647236,90.549531,205,58.9,0],["Narayanganj Sadar","Narayanganj","Dhaka",23.636799,90.490279,205,58.9,0],["Rupganj","Narayanganj","Dhaka",23.725525,90.515407,205,58.9,0],["Sonargaon","Narayanganj","Dhaka",23.64216,90.602336,196,60.5,0],["Belabo","Narsingdi","Dhaka",24.104846,90.852046,199,60.8,0],["Manohardi","Narsingdi","Dhaka",24.141983,90.697567,199,60.8,0],["Narsingdi Sadar","Narsingdi","Dhaka",23.851709,90.673661,199,60.8,0],["Palash","Narsingdi","Dhaka",23.939585,90.619977,199,60.8,0],["Raipura","Narsingdi","Dhaka",23.986419,90.876122,199,60.8,0],["Shibpur","Narsingdi","Dhaka",24.03878,90.737207,199,60.8,0],["Baliakandi","Rajbari","Dhaka",23.635188,89.548498,195,56.8,0],["Goalanda","Rajbari","Dhaka",23.720032,89.758933,195,56.8,0],["Kalukhali","Rajbari","Dhaka",23.765101,89.486081,195,56.8,0],["Pangsha","Rajbari","Dhaka",23.787428,89.416638,195,56.8,0],["Rajbari Sadar","Rajbari","Dhaka",23.747936,89.654536,195,56.8,1],["Bhedarganj","Shariatpur","Dhaka",23.19676,90.445406,197,52.5,0],["Damudya","Shariatpur","Dhaka",23.139359,90.440437,197,52.5,0],["Gosairhat","Shariatpur","Dhaka",23.098705,90.452128,197,52.5,0],["Naria","Shariatpur","Dhaka",23.306258,90.406809,197,52.5,0],["Shariatpur Sadar","Shariatpur","Dhaka",23.197868,90.333304,197,52.5,1],["Zajira","Shariatpur","Dhaka",23.33463,90.32189,197,52.5,0],["Basail","Tangail","Dhaka",24.229746,90.051749,190,59.6,0],["Bhuanpur","Tangail","Dhaka",24.461255,89.872814,190,59.6,0],["Delduar","Tangail","Dhaka",24.169158,89.96834,193,58.8,0],["Dhanbari","Tangail","Dhaka",24.677408,89.951882,189,67.3,0],["Ghatail","Tangail","Dhaka",24.478177,89.973514,190,59.6,0],["Gopalpur","Tangail","Dhaka",24.5638,89.928261,190,59.6,0],["Kalihati","Tangail","Dhaka",24.335165,89.925201,190,59.6,0],["Madhupur","Tangail","Dhaka",24.607163,90.028916,189,67.3,0],["Mirzapur","Tangail","Dhaka",24.104289,90.097894,193,58.8,0],["Nagarpur","Tangail","Dhaka",24.053255,89.873985,193,58.8,0],["Sakhipur","Tangail","Dhaka",24.319376,90.170991,190,59.6,0],["Tangail Sadar","Tangail","Dhaka",24.268367,89.859604,190,59.6,1],["Bagerhat Sadar","Bagerhat","Khulna",22.682337,89.776813,200,46.6,1],["Chitalmari","Bagerhat","Khulna",22.788227,89.878581,199,43.2,0],["Fakirhat","Bagerhat","Khulna",22.77535,89.712365,200,46.6,0],["Kachua","Bagerhat","Khulna",22.649943,89.880236,199,43.2,0],["Mollahat","Bagerhat","Khulna",22.927492,89.80228,199,43.2,0],["Mongla","Bagerhat","Khulna",22.467923,89.604007,193,42.8,0],["Morelganj","Bagerhat","Khulna",22.451647,89.855125,197,46.8,0],["Rampal","Bagerhat","Khulna",22.581267,89.672298,193,42.8,0],["Sharankhola","Bagerhat","Khulna",22.312514,89.849513,197,46.8,0],["Alamdanga","Chuadanga","Khulna",23.76565,88.944743,187,57.4,0],["Chuadanga Sadar","Chuadanga","Khulna",23.574412,88.884616,187,57.4,1],["Damurhuda","Chuadanga","Khulna",23.531069,88.800226,187,57.4,0],["Jibannagar","Chuadanga","Khulna",23.422407,88.821302,187,57.4,0],["Abhaynagar","Jashore","Khulna",23.028794,89.396828,197,56.1,0],["Bagharpara","Jashore","Khulna",23.220529,89.346503,197,56.1,0],["Chaugachha","Jashore","Khulna",23.270159,89.021901,197,56.1,0],["Jashore Sadar","Jashore","Khulna",23.190048,89.197227,197,56.1,1],["Jhikargachha","Jashore","Khulna",23.102916,89.100715,197,56.1,0],["Keshabpur","Jashore","Khulna",22.906971,89.218709,196,49.8,0],["Manirampur","Jashore","Khulna",23.024557,89.233038,197,56.1,0],["Sharsha","Jashore","Khulna",23.044612,88.904059,198,57.0,0],["Harinakundu","Jhenaidah","Khulna",23.651377,89.0487,190,56.8,0],["Jhenaidah Sadar","Jhenaidah","Khulna",23.507478,89.194844,190,56.8,1],["Kaliganj","Jhenaidah","Khulna",23.407925,89.135961,190,56.8,0],["Kotchandpur","Jhenaidah","Khulna",23.411859,89.011484,190,56.8,0],["Maheshpur","Jhenaidah","Khulna",23.356475,88.918001,198,57.0,0],["Shailkupa","Jhenaidah","Khulna",23.688329,89.254068,190,56.8,0],["Batiaghata","Khulna","Khulna",22.740347,89.518029,200,46.6,0],["Dacope","Khulna","Khulna",22.603849,89.521065,200,46.6,0],["Dighalia","Khulna","Khulna",22.990832,89.567127,200,46.6,0],["Dumuria","Khulna","Khulna",22.806333,89.417734,200,46.6,0],["Koyra","Khulna","Khulna",22.348571,89.289268,192,43.4,0],["Paikgachha","Khulna","Khulna",22.589353,89.318966,192,43.4,0],["Phultala","Khulna","Khulna",22.973553,89.474566,200,46.6,0],["Rupsa","Khulna","Khulna",22.819028,89.607822,200,46.6,0],["Terokhada","Khulna","Khulna",22.940216,89.668305,200,46.6,0],["Bheramara","Kushtia","Khulna",24.020228,88.99716,175,57.0,0],["Daulatpur","Kushtia","Khulna",24.003328,88.87651,175,57.0,0],["Khoksa","Kushtia","Khulna",23.806388,89.283555,182,56.1,0],["Kumarkhali","Kushtia","Khulna",23.861589,89.241317,182,56.1,0],["Kushtia Sadar","Kushtia","Khulna",23.773171,89.061365,190,56.8,0],["Mirpur","Kushtia","Khulna",23.936304,88.997764,175,57.0,0],["Magura Sadar","Magura","Khulna",23.468358,89.398683,190,56.8,1],["Mohammadpur","Magura","Khulna",23.400333,89.597463,195,56.8,0],["Shalikha","Magura","Khulna",23.301274,89.376029,197,56.1,0],["Sreepur","Magura","Khulna",23.59218,89.395859,190,56.8,0],["Gangni","Meherpur","Khulna",23.817871,88.749708,175,57.0,0],["Meherpur Sadar","Meherpur","Khulna",23.779501,88.641369,187,57.4,1],["Mujibnagar","Meherpur","Khulna",23.675042,88.616578,187,57.4,0],["Kalia","Narail","Khulna",23.044864,89.630523,200,53.6,0],["Lohagara","Narail","Khulna",23.188189,89.649906,200,53.6,0],["Narail Sadar","Narail","Khulna",23.169601,89.498515,200,53.6,1],["Ashashuni","Satkhira","Khulna",22.52986,89.176524,192,43.4,0],["Debhata","Satkhira","Khulna",22.579531,88.993681,202,51.8,0],["Kalaroa","Satkhira","Khulna",22.857754,89.042327,196,49.8,0],["Kaliganj","Satkhira","Khulna",22.457933,89.028702,192,43.4,0],["Satkhira Sadar","Satkhira","Khulna",22.742155,89.022771,196,49.8,1],["Shyamnagar","Satkhira","Khulna",22.342991,89.105451,192,43.4,0],["Tala","Satkhira","Khulna",22.767943,89.16465,196,49.8,0],["Bakshiganj","Jamalpur","Mymensingh",25.183086,89.870098,184,68.0,0],["Dewanganj","Jamalpur","Mymensingh",25.164841,89.762787,177,63.6,0],["Islampur","Jamalpur","Mymensingh",25.079957,89.791787,177,63.6,0],["Jamalpur Sadar","Jamalpur","Mymensingh",24.837856,89.974269,189,67.3,1],["Madarganj","Jamalpur","Mymensingh",24.904876,89.716963,183,63.3,0],["Melandaha","Jamalpur","Mymensingh",24.981098,89.828258,189,67.3,0],["Sarishabari","Jamalpur","Mymensingh",24.749947,89.833167,189,67.3,0],["Bhaluka","Mymensingh","Mymensingh",24.404455,90.386354,191,58.8,0],["Dhobaura","Mymensingh","Mymensingh",25.089973,90.520693,182,54.8,0],["Fulbaria","Mymensingh","Mymensingh",24.636086,90.271779,196,63.3,0],["Fulpur","Mymensingh","Mymensingh",24.952455,90.358831,196,63.3,0],["Gafargaon","Mymensingh","Mymensingh",24.455078,90.549853,191,58.8,0],["Gouripur","Mymensingh","Mymensingh",24.760068,90.570388,196,63.3,0],["Haluaghat","Mymensingh","Mymensingh",25.122257,90.339562,182,54.8,0],["Ishwarganj","Mymensingh","Mymensingh",24.688899,90.596548,196,63.3,0],["Muktagachha","Mymensingh","Mymensingh",24.765155,90.258367,196,63.3,0],["Mymensingh Sadar","Mymensingh","Mymensingh",24.846601,90.280517,196,63.3,1],["Nandail","Mymensingh","Mymensingh",24.570329,90.686668,195,53.6,0],["Tarakanda","Mymensingh","Mymensingh",24.862884,90.426394,196,63.3,0],["Trishal","Mymensingh","Mymensingh",24.58232,90.395177,191,58.8,0],["Atpara","Netrakona","Mymensingh",24.810718,90.860657,209,49.9,0],["Barhatta","Netrakona","Mymensingh",24.891672,90.890867,209,49.9,0],["Durgapur","Netrakona","Mymensingh",25.123831,90.678141,179,50.4,0],["Kalmakanda","Netrakona","Mymensingh",25.077159,90.888257,179,50.4,0],["Kendua","Netrakona","Mymensingh",24.661723,90.845417,209,49.9,0],["Khaliajuri","Netrakona","Mymensingh",24.691256,91.141175,193,54.2,0],["Madan","Netrakona","Mymensingh",24.715863,90.947483,209,49.9,0],["Mohanganj","Netrakona","Mymensingh",24.875592,90.977105,209,49.9,0],["Netrakona Sadar","Netrakona","Mymensingh",24.873303,90.726525,209,49.9,1],["Purbadhala","Netrakona","Mymensingh",24.939933,90.602308,209,49.9,0],["Jhenaigati","Sherpur","Mymensingh",25.184503,90.06709,184,68.0,0],["Nakla","Sherpur","Mymensingh",24.96922,90.183325,189,67.3,0],["Nalitabari","Sherpur","Mymensingh",25.089664,90.194301,184,68.0,0],["Sherpur Sadar","Sherpur","Mymensingh",24.987864,90.046968,189,67.3,1],["Sreebardi","Sherpur","Mymensingh",25.151087,89.93448,184,68.0,0],["Adamdighi","Bogura","Rajshahi",24.811281,88.985026,167,53.6,0],["Bogura Sadar","Bogura","Rajshahi",24.896928,89.359209,177,57.6,1],["Dhunat","Bogura","Rajshahi",24.683591,89.539728,183,63.3,0],["Dupchachia","Bogura","Rajshahi",24.874025,89.177586,177,57.6,0],["Gabtali","Bogura","Rajshahi",24.877023,89.451271,183,63.3,0],["Kahaloo","Bogura","Rajshahi",24.830655,89.265861,177,57.6,0],["Nandigram","Bogura","Rajshahi",24.657375,89.270865,177,57.6,0],["Sariakandi","Bogura","Rajshahi",24.88751,89.568914,183,63.3,0],["Shajahanpur","Bogura","Rajshahi",24.805877,89.383639,177,57.6,0],["Sherpur","Bogura","Rajshahi",24.664867,89.420256,183,63.3,0],["Shibganj","Bogura","Rajshahi",25.014034,89.359789,171,57.3,0],["Sonatala","Bogura","Rajshahi",25.043951,89.497665,177,63.6,0],["Bholahat","Chapainababganj","Rajshahi",24.943453,88.218559,159,50.2,0],["Chapainawabganj Sadar","Chapainababganj","Rajshahi",24.514963,88.246389,158,51.0,1],["Gomastapur","Chapainababganj","Rajshahi",24.819653,88.324199,159,50.2,0],["Nachole","Chapainababganj","Rajshahi",24.728904,88.423521,159,50.2,0],["Shibganj","Chapainababganj","Rajshahi",24.681393,88.158299,152,49.9,0],["Akkelpur","Joypurhat","Rajshahi",24.966703,89.016936,177,57.6,0],["Joypurhat Sadar","Joypurhat","Rajshahi",25.089491,89.041247,171,57.3,1],["Kalai","Joypurhat","Rajshahi",25.061504,89.16595,171,57.3,0],["Khetlal","Joypurhat","Rajshahi",25.015498,89.10111,171,57.3,1],["Panchbibi","Joypurhat","Rajshahi",25.187277,89.019666,171,57.3,0],["Atrai","Naogaon","Rajshahi",24.61413,88.976708,167,53.6,0],["Badalgachhi","Naogaon","Rajshahi",24.963602,88.904176,167,53.6,0],["Dhamoirhat","Naogaon","Rajshahi",25.155987,88.832894,166,49.4,0],["Mahadebpur","Naogaon","Rajshahi",24.912526,88.752902,167,53.6,0],["Manda","Naogaon","Rajshahi",24.721531,88.684229,167,53.6,0],["Naogaon Sadar","Naogaon","Rajshahi",24.795114,88.916839,167,53.6,1],["Niamatpur","Naogaon","Rajshahi",24.826015,88.578502,159,50.2,0],["Patnitala","Naogaon","Rajshahi",25.042668,88.759642,166,49.4,0],["Porsha","Naogaon","Rajshahi",25.023794,88.451721,159,44.8,0],["Raninagar","Naogaon","Rajshahi",24.7359,88.966079,167,53.6,0],["Sapahar","Naogaon","Rajshahi",25.148765,88.530971,159,44.8,0],["Bagatipara","Natore","Rajshahi",24.30229,88.962725,171,56.5,0],["Baraigram","Natore","Rajshahi",24.313411,89.169309,182,59.3,0],["Gurudaspur","Natore","Rajshahi",24.367953,89.232513,182,59.3,0],["Lalpur","Natore","Rajshahi",24.182462,88.956501,175,57.0,0],["Naldanga","Natore","Rajshahi",24.504304,88.959027,171,56.5,0],["Natore Sadar","Natore","Rajshahi",24.389065,89.028218,182,59.3,1],["Singra","Natore","Rajshahi",24.504695,89.145244,182,59.3,0],["Atgharia","Pabna","Rajshahi",24.114371,89.243238,182,56.1,0],["Bera","Pabna","Rajshahi",23.955176,89.683561,186,56.7,0],["Bhangura","Pabna","Rajshahi",24.216945,89.378677,182,59.3,0],["Chatmohar","Pabna","Rajshahi",24.231383,89.290206,182,59.3,0],["Faridpur","Pabna","Rajshahi",24.160633,89.442749,186,56.7,0],["Ishwardi","Pabna","Rajshahi",24.128702,89.067102,182,56.1,0],["Pabna Sadar","Pabna","Rajshahi",23.972154,89.31683,182,56.1,1],["Santhia","Pabna","Rajshahi",24.055111,89.549878,186,56.7,0],["Sujanagar","Pabna","Rajshahi",23.942219,89.407156,186,56.7,0],["Bagha","Rajshahi","Rajshahi",24.191906,88.836086,175,57.0,0],["Bagmara","Rajshahi","Rajshahi",24.58334,88.822348,171,56.5,0],["Charghat","Rajshahi","Rajshahi",24.281899,88.750647,171,56.5,0],["Durgapur","Rajshahi","Rajshahi",24.482731,88.787245,171,56.5,0],["Godagari","Rajshahi","Rajshahi",24.458173,88.328545,158,51.0,0],["Mohanpur","Rajshahi","Rajshahi",24.547459,88.647557,171,56.5,0],["Paba","Rajshahi","Rajshahi",24.456938,88.614287,171,56.5,0],["Puthia","Rajshahi","Rajshahi",24.369319,88.842142,171,56.5,0],["Tanore","Rajshahi","Rajshahi",24.589148,88.576128,158,51.0,0],["Belkuchi","Sirajganj","Rajshahi",24.293301,89.696781,187,61.0,0],["Chouhali","Sirajganj","Rajshahi",24.162889,89.728845,186,56.7,0],["Kamarkhanda","Sirajganj","Rajshahi",24.365869,89.654754,187,61.0,1],["Kazipur","Sirajganj","Rajshahi",24.647949,89.641939,183,63.3,0],["Rayganj","Sirajganj","Rajshahi",24.526951,89.538411,187,61.0,0],["Shahjadpur","Sirajganj","Rajshahi",24.176785,89.592996,186,56.7,0],["Sirajganj Sadar","Sirajganj","Rajshahi",24.486903,89.68359,187,61.0,1],["Tarash","Sirajganj","Rajshahi",24.429126,89.37045,182,59.3,0],["Ullapara","Sirajganj","Rajshahi",24.313312,89.569684,187,61.0,0],["Birampur","Dinajpur","Rangpur",25.390554,88.991278,166,49.4,0],["Birganj","Dinajpur","Rangpur",25.862337,88.653234,165,56.7,0],["Birol","Dinajpur","Rangpur",25.636357,88.546616,159,44.5,0],["Bochaganj","Dinajpur","Rangpur",25.801655,88.459478,157,47.0,0],["Chirirbandar","Dinajpur","Rangpur",25.656989,88.776197,164,53.3,0],["Dinajpur Sadar","Dinajpur","Rangpur",25.555318,88.662686,164,53.3,1],["Fulbari","Dinajpur","Rangpur",25.499577,88.95567,164,53.3,0],["Ghoraghat","Dinajpur","Rangpur",25.26603,89.259956,171,57.3,0],["Hakimpur","Dinajpur","Rangpur",25.281058,89.010145,171,57.3,0],["Kaharole","Dinajpur","Rangpur",25.79491,88.603543,164,53.3,0],["Khansama","Dinajpur","Rangpur",25.922661,88.733198,165,56.7,0],["Nababganj","Dinajpur","Rangpur",25.419124,89.0777,170,60.8,0],["Parbatipur","Dinajpur","Rangpur",25.657505,88.916366,164,53.3,0],["Fulchhari","Gaibandha","Rangpur",25.31607,89.612804,177,63.6,0],["Gaibandha Sadar","Gaibandha","Rangpur",25.381225,89.559716,177,63.6,1],["Gobindaganj","Gaibandha","Rangpur",25.133912,89.385783,171,57.3,0],["Palashbari","Gaibandha","Rangpur",25.275702,89.353853,171,57.3,0],["Sadullapur","Gaibandha","Rangpur",25.394269,89.46689,177,63.6,0],["Saghata","Gaibandha","Rangpur",25.117355,89.573915,177,63.6,0],["Sundarganj","Gaibandha","Rangpur",25.566966,89.522766,179,65.4,0],["Bhurungamari","Kurigram","Rangpur",26.110462,89.663847,186,67.1,0],["Chilmari","Kurigram","Rangpur",25.585061,89.662243,179,65.4,0],["Kurigram Sadar","Kurigram","Rangpur",25.824424,89.655235,186,67.1,1],["Nageshwari","Kurigram","Rangpur",25.968102,89.689576,186,67.1,0],["Phulbari","Kurigram","Rangpur",25.948731,89.553996,186,67.1,0],["Rajarhat","Kurigram","Rangpur",25.796744,89.544659,179,65.4,0],["Rajibpur","Kurigram","Rangpur",25.425886,89.737782,179,65.4,1],["Roumari","Kurigram","Rangpur",25.576821,89.834827,178,63.3,0],["Ulipur","Kurigram","Rangpur",25.655877,89.619103,179,65.4,0],["Aditmari","Lalmonirhat","Rangpur",25.922253,89.350972,173,61.5,0],["Hatibandha","Lalmonirhat","Rangpur",26.123045,89.142496,173,61.5,0],["Kaliganj","Lalmonirhat","Rangpur",25.967873,89.208226,173,61.5,0],["Lalmonirhat Sadar","Lalmonirhat","Rangpur",25.891264,89.471808,186,67.1,1],["Patgram","Lalmonirhat","Rangpur",26.345786,89.020851,181,69.4,0],["Dimla","Nilphamari","Rangpur",26.150489,88.920316,165,56.7,0],["Domar","Nilphamari","Rangpur",26.105422,88.819133,165,56.7,0],["Jaldhaka","Nilphamari","Rangpur",26.019875,89.016825,173,61.5,0],["Kishoreganj","Nilphamari","Rangpur",25.899303,89.016922,173,61.5,0],["Nilphamari Sadar","Nilphamari","Rangpur",25.920875,88.877542,165,56.7,1],["Saidpur","Nilphamari","Rangpur",25.778765,88.89971,164,53.3,0],["Atowari","Panchagarh","Rangpur",26.243215,88.415359,170,56.3,0],["Boda","Panchagarh","Rangpur",26.200719,88.55591,170,56.3,0],["Debiganj","Panchagarh","Rangpur",26.120194,88.759245,165,56.7,0],["Panchagarh Sadar","Panchagarh","Rangpur",26.383483,88.58755,170,56.3,1],["Tentulia","Panchagarh","Rangpur",26.492076,88.343311,170,56.3,0],["Badarganj","Rangpur","Rangpur",25.67514,89.060872,170,60.8,0],["Gangachara","Rangpur","Rangpur",25.853021,89.220355,173,61.5,0],["Kaunia","Rangpur","Rangpur",25.773309,89.419038,179,65.4,0],["Mithapukur","Rangpur","Rangpur",25.56777,89.276689,170,60.8,0],["Pirgachha","Rangpur","Rangpur",25.658314,89.405885,179,65.4,0],["Pirganj","Rangpur","Rangpur",25.416289,89.31641,170,60.8,0],["Rangpur Sadar","Rangpur","Rangpur",25.742628,89.142099,170,60.8,0],["Taraganj","Rangpur","Rangpur",25.816055,89.00955,173,61.5,0],["Baliadangi","Thakurgaon","Rangpur",26.085614,88.276401,157,47.0,0],["Haripur","Thakurgaon","Rangpur",25.831364,88.129738,157,45.8,0],["Pirganj","Thakurgaon","Rangpur",25.852289,88.361752,157,47.0,0],["Ranishankail","Thakurgaon","Rangpur",25.901521,88.254389,157,47.0,0],["Thakurgaon Sadar","Thakurgaon","Rangpur",26.086017,88.46217,157,47.0,1],["Ajmiriganj","Habiganj","Sylhet",24.557904,91.236166,194,48.4,0],["Bahubal","Habiganj","Sylhet",24.338615,91.538628,178,68.7,0],["Baniachong","Habiganj","Sylhet",24.525917,91.362674,194,48.4,0],["Chunarughat","Habiganj","Sylhet",24.197319,91.520241,181,75.7,0],["Habiganj Sadar","Habiganj","Sylhet",24.342932,91.420674,178,68.7,1],["Lakhai","Habiganj","Sylhet",24.284798,91.250688,194,48.4,0],["Madhabpur","Habiganj","Sylhet",24.095734,91.288801,196,57.7,0],["Nabiganj","Habiganj","Sylhet",24.566953,91.51604,178,68.7,0],["Shayestaganj","Habiganj","Sylhet",24.277205,91.450262,178,68.7,0],["Baralekha","Moulvibazar","Sylhet",24.704897,92.193051,169,67.3,0],["Juri","Moulvibazar","Sylhet",24.59731,92.118766,161,65.0,0],["Kamalganj","Moulvibazar","Sylhet",24.35249,91.855566,161,65.0,0],["Kulaura","Moulvibazar","Sylhet",24.522634,92.034073,161,65.0,0],["Moulvibazar Sadar","Moulvibazar","Sylhet",24.489755,91.71245,178,68.7,1],["Rajnagar","Moulvibazar","Sylhet",24.522857,91.872229,161,65.0,0],["Sreemangal","Moulvibazar","Sylhet",24.309864,91.730873,178,68.7,0],["Bishwambharpur","Sunamganj","Sylhet",25.105493,91.30365,173,49.2,0],["Chhatak","Sunamganj","Sylhet",25.033745,91.661829,171,54.8,0],["Derai","Sunamganj","Sylhet",24.786534,91.355732,193,54.2,0],["Dharmapasha","Sunamganj","Sylhet",24.896126,91.008784,193,54.2,0],["Dowarabazar","Sunamganj","Sylhet",25.049197,91.557947,171,54.8,0],["Jagannathpur","Sunamganj","Sylhet",24.781909,91.557023,179,67.1,0],["Jamalganj","Sunamganj","Sylhet",24.997051,91.232135,193,54.2,0],["Madhyanagar","Sunamganj","Sylhet",25.048671,90.99386,179,50.4,0],["Shalla","Sunamganj","Sylhet",24.67144,91.270215,193,54.2,0],["Shantiganj","Sunamganj","Sylhet",24.931434,91.314934,193,54.2,0],["Sunamganj Sadar","Sunamganj","Sylhet",25.010753,91.368663,173,49.2,1],["Tahirpur","Sunamganj","Sylhet",25.098915,91.179696,173,49.2,0],["Balaganj","Sylhet","Sylhet",24.657868,91.841418,169,67.3,0],["Beanibazar","Sylhet","Sylhet",24.821548,92.159007,169,67.3,0],["Bishwanath","Sylhet","Sylhet",24.854458,91.744196,179,67.1,0],["Companiganj","Sylhet","Sylhet",25.085887,91.756823,171,54.8,0],["Dakkhin Surma","Sylhet","Sylhet",24.867295,91.856564,169,67.3,0],["Fenchuganj","Sylhet","Sylhet",24.694247,91.939223,169,67.3,0],["Golapganj","Sylhet","Sylhet",24.856881,92.013,169,67.3,0],["Gowainghat","Sylhet","Sylhet",25.093492,91.982935,167,49.9,0],["Jaintapur","Sylhet","Sylhet",25.135576,92.123393,167,49.9,0],["Kanaighat","Sylhet","Sylhet",25.007275,92.255921,158,41.8,0],["Osmaninagar","Sylhet","Sylhet",24.630903,91.684823,179,67.1,0],["Sylhet Sadar","Sylhet","Sylhet",24.973939,91.861441,169,67.3,0],["Zakiganj","Sylhet","Sylhet",24.877457,92.369883,166,67.3,0]];
+var upaRows = UPA.map(function(d,i){
+  return {id:i,upazila:d[0],district:d[1],div:d[2],lat:d[3],lon:d[4],aqi:d[5],pm25:d[6],src:d[7]};
+});
+var upaByDesc = upaRows.slice().sort(function(a,b){return b.aqi-a.aqi || a.upazila.localeCompare(b.upazila);});
+upaByDesc.forEach(function(r,i){ r.rank=i+1; });
+
+function avg1(list,key){
+  var s=list.reduce(function(t,r){return t+r[key];},0);
+  return Math.round(s/list.length*10)/10;
+}
+function groupAvg(keyFn){
+  var map={};
+  upaRows.forEach(function(r){ var k=keyFn(r); (map[k]=map[k]||[]).push(r); });
+  return map;
+}
+var distGroups = groupAvg(function(r){return r.district;});
+var distAvgList = Object.keys(distGroups).map(function(d){
+  var rs=distGroups[d];
+  var aqis=rs.map(function(r){return r.aqi;});
+  return {district:d,div:rs[0].div,n:rs.length,avg:avg1(rs,"aqi"),pm25:avg1(rs,"pm25"),
+          min:Math.min.apply(null,aqis),max:Math.max.apply(null,aqis)};
+}).sort(function(a,b){return b.avg-a.avg || a.district.localeCompare(b.district);});
+distAvgList.forEach(function(r,i){ r.rank=i+1; });
+var distAvgMap={}; distAvgList.forEach(function(r){ distAvgMap[r.district]=r; });
+
+var divGroups = groupAvg(function(r){return r.div;});
+var divAvgList = Object.keys(divGroups).map(function(d){
+  var rs=divGroups[d];
+  var aqis=rs.map(function(r){return r.aqi;});
+  var dists={}; rs.forEach(function(r){dists[r.district]=1;});
+  return {div:d,districts:Object.keys(dists).length,n:rs.length,avg:avg1(rs,"aqi"),pm25:avg1(rs,"pm25"),
+          min:Math.min.apply(null,aqis),max:Math.max.apply(null,aqis)};
+}).sort(function(a,b){return b.avg-a.avg;});
+var divAvgMap={}; divAvgList.forEach(function(r){ divAvgMap[r.div]=r; });
+
+/* ---- national average: mean of all 495 upazilas ---- */
+var national = {
+  avg: avg1(upaRows,"aqi"), pm25: avg1(upaRows,"pm25"), n: upaRows.length,
+  min: upaByDesc[upaByDesc.length-1].aqi, max: upaByDesc[0].aqi,
+  unhealthy: upaRows.filter(function(r){return r.aqi>150;}).length,
+  veryUnhealthy: upaRows.filter(function(r){return r.aqi>200;}).length
+};
+
+/* district-card spelling -> upazila-dataset spelling */
+function distAvgFor(en){ return distAvgMap[en==="Netrokona" ? "Netrakona" : en] || null; }
+
+document.getElementById("stampTime").textContent = AS_OF;
+
+/* ---- national average box + summary stats (step 4) ---- */
+(function(){
+  var c = cat(national.avg), w = upaByDesc[0], b = upaByDesc[upaByDesc.length-1];
+  document.getElementById("nationalBox").innerHTML =
+    '<div class="national-box"><div>'+
+      '<div class="nat-lab">Bangladesh — national average US AQI</div>'+
+      '<div class="nat-value" style="color:'+c.hex+'">'+national.avg.toFixed(1)+'</div>'+
+      '<div class="nat-cat"><span class="dot" style="background:'+c.hex+'"></span>'+c.name+'</div>'+
+    '</div><div>'+
+      '<ul class="nat-detail">'+
+        '<li>Average PM2.5: <b>'+national.pm25.toFixed(1)+' µg/m³</b></li>'+
+        '<li>Upazila range: <b>'+national.min+'–'+national.max+'</b> · cleanest '+esc(b.upazila)+', '+esc(b.district)+' ('+b.aqi+') · worst '+esc(w.upazila)+', '+esc(w.district)+' ('+w.aqi+')</li>'+
+        '<li><b>'+national.unhealthy+' of '+national.n+' upazilas</b> are Unhealthy or worse ('+national.veryUnhealthy+' Very Unhealthy)</li>'+
+        '<li>Worst division: <b>'+esc(divAvgList[0].div)+' ('+divAvgList[0].avg.toFixed(1)+')</b> · cleanest division: <b>'+esc(divAvgList[divAvgList.length-1].div)+' ('+divAvgList[divAvgList.length-1].avg.toFixed(1)+')</b></li>'+
+        '<li>Worst district average: <b>'+esc(distAvgList[0].district)+' ('+distAvgList[0].avg.toFixed(1)+')</b> · cleanest: <b>'+esc(distAvgList[distAvgList.length-1].district)+' ('+distAvgList[distAvgList.length-1].avg.toFixed(1)+')</b></li>'+
+      '</ul>'+
+      '<div class="chain"><span><b>495</b> upazilas</span>→<span><b>64</b> district averages</span>→<span><b>8</b> division averages</span>→<span><b>National '+national.avg.toFixed(1)+'</b></span></div>'+
+    '</div></div>';
+  document.getElementById("stats").innerHTML =
+    stat("National average AQI", national.avg.toFixed(1), '<span class="dot" style="background:'+c.hex+'"></span>'+c.name+" · mean of 495 upazilas") +
+    stat("Worst upazila", w.aqi, esc(w.upazila)+" · "+esc(w.district)+" District") +
+    stat("Cleanest upazila", b.aqi, esc(b.upazila)+" · "+esc(b.district)+" District") +
+    stat("Unhealthy or worse", national.unhealthy+" / "+national.n+" upazilas",
+         national.veryUnhealthy+" upazilas Very Unhealthy");
+})();
+function stat(lab,big,sub){
+  return '<div class="stat"><div class="lab">'+lab+'</div><div class="big">'+big+'</div><div class="sub">'+sub+'</div></div>';
+}
+
+/* ---- top / low lists ---- */
+function rankList(el,list){
+  document.getElementById(el).innerHTML = list.map(function(r){
+    return '<button type="button" class="rankrow" data-en="'+esc(r.en)+'">'+
+      '<span class="rankno">'+r.rank+'</span>'+
+      '<span class="nm"><b>'+esc(r.en)+'</b><span>'+esc(r.div)+' Division · PM2.5 '+r.pm25+' µg/m³ · '+fmt(r.areaKm2)+' km²</span></span>'+
+      '<span class="aqipill" style="background:'+cat(r.aqi).hex+'">'+r.aqi+'</span></button>';
+  }).join("");
+}
+rankList("worst", byDesc.slice(0,5));
+rankList("best", byDesc.slice(-5).reverse());
+
+/* ---- legend ---- */
+document.getElementById("legend").innerHTML = CATS.map(function(c,i){
+  var lo = i===0?0:CATS[i-1].max+1;
+  var n = upaRows.filter(function(r){return r.aqi>=lo && r.aqi<=c.max;}).length;
+  return '<div class="leg" style="background:'+c.hex+'"><b>'+c.short+'</b><span>AQI '+c.range+'</span><br><span class="cnt">'+n+' upazilas</span></div>';
+}).join("");
+
+/* ---- controls ---- */
+var divSel = document.getElementById("divSel");
+divSel.innerHTML = '<option value="">All divisions (8)</option>' + DIVISIONS.map(function(d){
+  return '<option value="'+d+'">'+d+' Division</option>';
+}).join("");
+
+var activeCat = -1;
+var chipsEl = document.getElementById("chips");
+function renderChips(){
+  var html = '<button type="button" class="chip" data-cat="-1" aria-pressed="'+(activeCat===-1)+'">All categories</button>';
+  CATS.forEach(function(c,i){
+    var lo=i===0?0:CATS[i-1].max+1;
+    var n=rows.filter(function(r){return r.aqi>=lo&&r.aqi<=c.max;}).length;
+    if(n===0) return;
+    html += '<button type="button" class="chip" data-cat="'+i+'" aria-pressed="'+(activeCat===i)+'">'+
+      '<span class="dot" style="background:'+c.hex+'"></span>'+c.short+' ('+n+')</button>';
+  });
+  chipsEl.innerHTML = html;
+}
+renderChips();
+chipsEl.addEventListener("click",function(e){
+  var b=e.target.closest(".chip"); if(!b) return;
+  activeCat = +b.dataset.cat; renderChips(); render();
+});
+document.getElementById("q").addEventListener("input",render);
+divSel.addEventListener("change",render);
+document.getElementById("sortSel").addEventListener("change",render);
+
+/* ---- grid ---- */
+var currentList = rows.slice();
+function render(){
+  var q = document.getElementById("q").value.trim().toLowerCase();
+  var div = divSel.value, sort = document.getElementById("sortSel").value;
+  var list = rows.filter(function(r){
+    if(div && r.div!==div) return false;
+    if(activeCat>=0){
+      var lo=activeCat===0?0:CATS[activeCat-1].max+1;
+      if(r.aqi<lo || r.aqi>CATS[activeCat].max) return false;
+    }
+    if(q && r.en.toLowerCase().indexOf(q)<0 && r.bn.indexOf(q)<0) return false;
+    return true;
+  });
+  list.sort(function(a,b){
+    if(sort==="asc") return a.aqi-b.aqi;
+    if(sort==="name") return a.en.localeCompare(b.en);
+    if(sort==="areaDesc") return b.areaKm2-a.areaKm2;
+    if(sort==="areaAsc") return a.areaKm2-b.areaKm2;
+    return b.aqi-a.aqi;
+  });
+  currentList = list;
+  document.getElementById("count").textContent = "Showing "+list.length+" of 64 districts";
+  var grid = document.getElementById("districts");
+  if(!list.length){
+    grid.innerHTML = '<div class="empty">No district matches. Try another name or change the filters.</div>';
+    return;
+  }
+  grid.innerHTML = list.map(function(r){
+    var c = cat(r.aqi);
+    var pct = Math.min(100, Math.round(r.aqi/300*100));
+    return '<button type="button" class="card" data-en="'+esc(r.en)+'">'+
+      '<div class="top"><div><h3>'+esc(r.en)+'</h3><div class="en">'+esc(r.div)+' Division</div></div>'+
+      '<div class="rk">Rank '+r.rank+'/64</div></div>'+
+      '<div class="aqibig"><span class="v" style="color:'+c.hex+'">'+r.aqi+'</span><span class="cat">'+c.name+'</span></div>'+
+      '<div class="bar"><i style="width:'+pct+'%;background:'+c.hex+'"></i></div>'+
+      '<div class="meta">'+
+        '<span>PM2.5 <b>'+r.pm25+'</b> µg/m³</span><span>PM10 <b>'+r.pm10+'</b> µg/m³</span>'+
+        '<span>Area <b>'+fmt(r.areaKm2)+'</b> km²</span><span><b>'+fmt(r.areaSqMi)+'</b> sq mi</span>'+
+        '<span class="wide">Location point <b>'+r.lat+', '+r.lon+'</b></span>'+
+      '</div>'+
+    '</button>';
+  }).join("");
+}
+render();
+
+/* ---- division averages (mean of upazilas) ---- */
+document.getElementById("divBars").innerHTML = divAvgList.map(function(d){
+  var c=cat(d.avg);
+  return '<div class="divrow"><div><b>'+d.div+'</b><small>'+d.districts+' districts · '+d.n+' upazilas · range '+d.min+'–'+d.max+' · avg PM2.5 '+d.pm25+'</small></div>'+
+    '<div class="bar"><i style="width:'+Math.min(100,Math.round(d.avg/300*100))+'%;background:'+c.hex+'"></i></div>'+
+    '<div class="val" style="color:'+c.hex+'">'+d.avg.toFixed(1)+'</div></div>';
+}).join("");
+
+/* ---- guide table ---- */
+document.getElementById("guide").innerHTML = CATS.map(function(c){
+  return '<tr><td><span class="swatch" style="background:'+c.hex+'"></span><b>'+c.name+'</b></td>'+
+    '<td>'+c.range+'</td><td>'+c.advice+'</td></tr>';
+}).join("");
+
+/* ---- upazila worst / cleanest ---- */
+function upaRankList(el,list){
+  document.getElementById(el).innerHTML = list.map(function(r){
+    return '<button type="button" class="rankrow" data-upa="'+r.id+'">'+
+      '<span class="rankno">'+r.rank+'</span>'+
+      '<span class="nm"><b>'+esc(r.upazila)+'</b><span>'+esc(r.district)+' District · '+esc(r.div)+' Division · PM2.5 '+r.pm25+' µg/m³</span></span>'+
+      '<span class="aqipill" style="background:'+cat(r.aqi).hex+'">'+r.aqi+'</span></button>';
+  }).join("");
+}
+upaRankList("upaWorst", upaByDesc.slice(0,5));
+upaRankList("upaBest", upaByDesc.slice(-5).reverse());
+
+document.getElementById("upaSummary").textContent =
+  "All 495 upazilas by name, each with its district, division and sadar location point · worst "+
+  upaByDesc[0].upazila+", "+upaByDesc[0].district+" ("+upaByDesc[0].aqi+") · cleanest "+
+  upaByDesc[upaByDesc.length-1].upazila+", "+upaByDesc[upaByDesc.length-1].district+
+  " ("+upaByDesc[upaByDesc.length-1].aqi+"). Location point is the upazila sadar (Upazila Parishad town). Tap an upazila for details and a map link.";
+
+/* ---- upazila explorer ---- */
+var upaDivSel=document.getElementById("upaDivSel"),
+    upaDistSel=document.getElementById("upaDistSel"),
+    upaCatSel=document.getElementById("upaCatSel"),
+    upaShowAllBtn=document.getElementById("upaShowAll");
+upaDivSel.innerHTML='<option value="">All divisions (8)</option>'+DIVISIONS.map(function(d){
+  return '<option value="'+d+'">'+d+' Division</option>';
+}).join("");
+upaCatSel.innerHTML='<option value="-1">All categories</option>'+CATS.map(function(c,i){
+  var lo=i===0?0:CATS[i-1].max+1;
+  var n=upaRows.filter(function(r){return r.aqi>=lo&&r.aqi<=c.max;}).length;
+  return n?'<option value="'+i+'">'+c.short+' ('+n+')</option>':"";
+}).join("");
+function fillUpaDistricts(keep){
+  var div=upaDivSel.value;
+  var dists=distAvgList.filter(function(d){return !div||d.div===div;})
+    .map(function(d){return d.district;}).sort();
+  upaDistSel.innerHTML='<option value="">All districts ('+dists.length+')</option>'+dists.map(function(d){
+    return '<option value="'+esc(d)+'">'+esc(d)+' District</option>';
+  }).join("");
+  if(keep && dists.indexOf(keep)>=0) upaDistSel.value=keep;
+}
+fillUpaDistricts("");
+
+var upaCurrent=upaRows.slice(), upaShowAll=false, UPA_PAGE=60;
+function renderUpa(){
+  var q=document.getElementById("upaQ").value.trim().toLowerCase();
+  var div=upaDivSel.value, dist=upaDistSel.value,
+      catIdx=+upaCatSel.value, sort=document.getElementById("upaSortSel").value;
+  var list=upaRows.filter(function(r){
+    if(div && r.div!==div) return false;
+    if(dist && r.district!==dist) return false;
+    if(catIdx>=0){
+      var lo=catIdx===0?0:CATS[catIdx-1].max+1;
+      if(r.aqi<lo||r.aqi>CATS[catIdx].max) return false;
+    }
+    if(q && r.upazila.toLowerCase().indexOf(q)<0 && r.district.toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+  list.sort(function(a,b){
+    if(sort==="asc") return a.aqi-b.aqi || a.upazila.localeCompare(b.upazila);
+    if(sort==="name") return a.upazila.localeCompare(b.upazila) || a.district.localeCompare(b.district);
+    if(sort==="district") return a.district.localeCompare(b.district) || b.aqi-a.aqi;
+    return b.aqi-a.aqi || a.upazila.localeCompare(b.upazila);
+  });
+  upaCurrent=list;
+  document.getElementById("upaCount").textContent="Showing "+list.length+" of 495 upazilas";
+  var shown=upaShowAll?list:list.slice(0,UPA_PAGE);
+  var el=document.getElementById("upaList");
+  if(!list.length){
+    el.innerHTML='<div class="empty">No upazila matches. Try another name or change the filters.</div>';
+  }else{
+    el.innerHTML=shown.map(function(r){
+      var c=cat(r.aqi);
+      return '<button type="button" class="uparow" data-upa="'+r.id+'">'+
+        '<span class="rankno">'+r.rank+'</span>'+
+        '<span class="nm"><b>'+esc(r.upazila)+'</b>'+
+        '<span>'+esc(r.district)+' District · '+esc(r.div)+' Division · '+c.name+'</span>'+
+        '<span>Location point '+r.lat+', '+r.lon+' · PM2.5 '+r.pm25+' µg/m³</span></span>'+
+        '<span class="aqipill" style="background:'+c.hex+'">'+r.aqi+'</span></button>';
+    }).join("");
+  }
+  if(list.length>UPA_PAGE){
+    upaShowAllBtn.hidden=false;
+    upaShowAllBtn.textContent=upaShowAll?"Show first "+UPA_PAGE:"Show all "+list.length+" upazilas";
+  }else{
+    upaShowAllBtn.hidden=true;
+  }
+}
+function upaFilterChanged(){ upaShowAll=false; renderUpa(); }
+document.getElementById("upaQ").addEventListener("input",upaFilterChanged);
+upaDivSel.addEventListener("change",function(){ fillUpaDistricts(""); upaFilterChanged(); });
+upaDistSel.addEventListener("change",upaFilterChanged);
+upaCatSel.addEventListener("change",upaFilterChanged);
+document.getElementById("upaSortSel").addEventListener("change",upaFilterChanged);
+upaShowAllBtn.addEventListener("click",function(){ upaShowAll=!upaShowAll; renderUpa(); });
+renderUpa();
+
+/* ---- district averages grid ---- */
+document.getElementById("distAvgGrid").innerHTML=distAvgList.map(function(d){
+  var c=cat(d.avg);
+  return '<button type="button" class="davg" data-distavg="'+esc(d.district)+'" data-div="'+esc(d.div)+'">'+
+    '<span class="rankno">'+d.rank+'</span>'+
+    '<span class="nm"><b>'+esc(d.district)+'</b>'+
+    '<span>'+esc(d.div)+' Division · '+d.n+' upazilas</span>'+
+    '<span>Range '+d.min+'–'+d.max+' · avg PM2.5 '+d.pm25+' µg/m³</span></span>'+
+    '<span class="aqipill" style="background:'+c.hex+'">'+d.avg.toFixed(1)+'</span></button>';
+}).join("");
+
+/* ---- detail dialog ---- */
+var dlg = document.getElementById("dlg");
+function openDetail(en){
+  var r = rows.filter(function(x){return x.en===en;})[0]; if(!r) return;
+  var c = cat(r.aqi);
+  document.getElementById("dlgIn").innerHTML =
+    '<button type="button" class="dlg-close" id="dlgClose" aria-label="Close">✕</button>'+
+    '<h3 id="dlgTitle">'+esc(r.en)+' District</h3>'+
+    '<div style="color:var(--muted)">'+esc(r.div)+' Division · Rank '+r.rank+'/64 (worst first)</div>'+
+    '<div class="aqibig"><span class="v" style="color:'+c.hex+'">'+r.aqi+'</span><span class="cat">'+c.name+'</span></div>'+
+    '<div class="bar"><i style="width:'+Math.min(100,Math.round(r.aqi/300*100))+'%;background:'+c.hex+'"></i></div>'+
+    '<div class="poll">'+
+      poll("PM2.5 (fine particles)", r.pm25+" µg/m³")+
+      poll("PM10 (coarse particles)", r.pm10+" µg/m³")+
+      poll("CO (carbon monoxide)", r.co+" µg/m³")+
+      poll("NO₂ (nitrogen dioxide)", r.no2+" µg/m³")+
+      poll("O₃ (ozone)", r.o3+" µg/m³")+
+      '<div><div class="lab">District area</div><div class="val">'+fmt(r.areaKm2)+' km² <small>('+fmt(r.areaSqMi)+' sq mi)</small></div></div>'+
+      (function(){ var da=distAvgFor(r.en); return da?
+        '<div><div class="lab">District average (from '+da.n+' upazilas)</div><div class="val">'+da.avg.toFixed(1)+
+        ' <small>range '+da.min+'–'+da.max+' · rank '+da.rank+'/64</small></div></div>':""; })()+
+      '<div><div class="lab">Location point (district town)</div><div class="val" style="font-size:1.05rem">'+r.lat+', '+r.lon+
+        '<br><a class="maplink" href="https://www.google.com/maps?q='+r.lat+','+r.lon+'" target="_blank" rel="noopener">Open in Google Maps</a></div></div>'+
+    '</div>'+
+    '<div class="advice"><b>Guidance:</b> '+c.advice+'</div>'+
+    '<p style="color:var(--muted);font-size:.9rem;margin-bottom:0">Data as of: '+esc(AS_OF)+' · Source: Open-Meteo (CAMS model)</p>';
+  document.getElementById("dlgClose").addEventListener("click",function(){dlg.close();});
+  if(typeof dlg.showModal==="function") dlg.showModal(); else dlg.setAttribute("open","");
+}
+function poll(lab,val){
+  return '<div><div class="lab">'+lab+'</div><div class="val">'+val+'</div></div>';
+}
+function openUpazila(id){
+  var r = upaRows[id]; if(!r) return;
+  var c = cat(r.aqi), da = distAvgMap[r.district], va = divAvgMap[r.div];
+  document.getElementById("dlgIn").innerHTML =
+    '<button type="button" class="dlg-close" id="dlgClose" aria-label="Close">✕</button>'+
+    '<h3 id="dlgTitle">'+esc(r.upazila)+' Upazila</h3>'+
+    '<div style="color:var(--muted)">'+esc(r.district)+' District · '+esc(r.div)+' Division · Rank '+r.rank+'/495 (worst first)</div>'+
+    '<div class="aqibig"><span class="v" style="color:'+c.hex+'">'+r.aqi+'</span><span class="cat">'+c.name+'</span></div>'+
+    '<div class="bar"><i style="width:'+Math.min(100,Math.round(r.aqi/300*100))+'%;background:'+c.hex+'"></i></div>'+
+    '<div class="poll">'+
+      poll("PM2.5 (fine particles)", r.pm25+" µg/m³")+
+      poll("District average ("+da.n+" upazilas)", da.avg.toFixed(1))+
+      poll("Division average ("+va.n+" upazilas)", va.avg.toFixed(1))+
+      poll("National average (495 upazilas)", national.avg.toFixed(1))+
+      '<div><div class="lab">Location point ('+(r.src===0?"upazila sadar / Parishad town":"admin reference point")+')</div>'+
+      '<div class="val" style="font-size:1.05rem">'+r.lat+', '+r.lon+
+      '<br><a class="maplink" href="https://www.google.com/maps?q='+r.lat+','+r.lon+'" target="_blank" rel="noopener">Open in Google Maps</a></div></div>'+
+    '</div>'+
+    '<div class="advice"><b>Guidance:</b> '+c.advice+'</div>'+
+    '<p style="color:var(--muted);font-size:.9rem;margin-bottom:0">Data as of: '+esc(AS_OF)+' · AQI source: Open-Meteo (CAMS model) · Point source: UN OCHA HDX COD-AB</p>';
+  document.getElementById("dlgClose").addEventListener("click",function(){dlg.close();});
+  if(typeof dlg.showModal==="function") dlg.showModal(); else dlg.setAttribute("open","");
+}
+document.addEventListener("click",function(e){
+  var u = e.target.closest("[data-upa]");
+  if(u){ openUpazila(+u.dataset.upa); return; }
+  var d = e.target.closest("[data-distavg]");
+  if(d){
+    upaDivSel.value=d.dataset.div;
+    fillUpaDistricts(d.dataset.distavg);
+    document.getElementById("upaQ").value="";
+    upaCatSel.value="-1";
+    upaFilterChanged();
+    document.getElementById("upazilas").scrollIntoView({behavior:"smooth"});
+    return;
+  }
+  var t = e.target.closest("[data-en]");
+  if(t) openDetail(t.dataset.en);
+});
+dlg.addEventListener("click",function(e){ if(e.target===dlg) dlg.close(); });
+
+/* ---- CSV export ---- */
+function csvCell(v){
+  var s = String(v==null?"":v);
+  return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+}
+function buildCsv(list){
+  var head = ["Rank","District","District_BN","Division","Location_Point","Latitude","Longitude",
+    "Area_km2","Area_sq_mi","US_AQI","Category","PM2_5_ug_m3","PM10_ug_m3","CO_ug_m3","NO2_ug_m3","O3_ug_m3","As_Of","Source"];
+  var lines = [head.join(",")];
+  list.forEach(function(r){
+    lines.push([r.rank,r.en,r.bn,r.div,r.lat+", "+r.lon,r.lat,r.lon,r.areaKm2,r.areaSqMi,r.aqi,cat(r.aqi).name,
+      r.pm25,r.pm10,r.co,r.no2,r.o3,AS_OF,"Open-Meteo CAMS model"].map(csvCell).join(","));
+  });
+  return "\ufeff"+lines.join("\n")+"\n";
+}
+function download(filename, content, type){
+  var blob = new Blob([content],{type:type});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+}
+document.getElementById("dlAllBtn").addEventListener("click",function(){
+  download("bangladesh-64-districts-aqi.csv", buildCsv(byDesc), "text/csv;charset=utf-8");
+});
+document.getElementById("dlFilteredBtn").addEventListener("click",function(){
+  download("bangladesh-districts-aqi-filtered.csv", buildCsv(currentList), "text/csv;charset=utf-8");
+});
+document.getElementById("dlHtmlBtn").addEventListener("click",function(){
+  download("index.html", "<!doctype html>\n"+document.documentElement.outerHTML, "text/html;charset=utf-8");
+});
+
+/* ---- upazila / average CSV export ---- */
+function buildUpaCsv(list){
+  var head=["Rank","Upazila","District","Division","Location_Point","Latitude","Longitude",
+    "US_AQI","Category","PM2_5_ug_m3","Location_Source","As_Of","Source"];
+  var lines=[head.join(",")];
+  list.forEach(function(r){
+    lines.push([r.rank,r.upazila,r.district,r.div,r.lat+", "+r.lon,r.lat,r.lon,r.aqi,cat(r.aqi).name,r.pm25,
+      r.src===0?"Upazila sadar / Parishad town point (HDX COD-AB admincapitals)":"Admin reference point (HDX COD-AB adminpoints)",
+      AS_OF,"Open-Meteo CAMS model"].map(csvCell).join(","));
+  });
+  return "\ufeff"+lines.join("\n")+"\n";
+}
+function buildDistAvgCsv(){
+  var head=["Rank","District","Division","Upazila_Count","Average_US_AQI","Average_PM2_5_ug_m3","Min_AQI","Max_AQI","As_Of","Source"];
+  var lines=[head.join(",")];
+  distAvgList.forEach(function(d){
+    lines.push([d.rank,d.district,d.div,d.n,d.avg.toFixed(1),d.pm25.toFixed(1),d.min,d.max,AS_OF,
+      "Mean of upazilas, Open-Meteo CAMS model"].map(csvCell).join(","));
+  });
+  return "\ufeff"+lines.join("\n")+"\n";
+}
+function buildDivAvgCsv(){
+  var head=["Division","District_Count","Upazila_Count","Average_US_AQI","Average_PM2_5_ug_m3","Min_AQI","Max_AQI","As_Of","Source"];
+  var lines=[head.join(",")];
+  divAvgList.forEach(function(d){
+    lines.push([d.div,d.districts,d.n,d.avg.toFixed(1),d.pm25.toFixed(1),d.min,d.max,AS_OF,
+      "Mean of upazilas, Open-Meteo CAMS model"].map(csvCell).join(","));
+  });
+  return "\ufeff"+lines.join("\n")+"\n";
+}
+function buildNationalCsv(){
+  var head=["Level","Name","Upazila_Count","District_Count","Division_Count","Average_US_AQI","Category",
+    "Average_PM2_5_ug_m3","Min_AQI","Max_AQI","Unhealthy_Or_Worse_Upazilas","As_Of","Source"];
+  var lines=[head.join(",")];
+  lines.push(["National","Bangladesh",national.n,64,8,national.avg.toFixed(1),cat(national.avg).name,
+    national.pm25.toFixed(1),national.min,national.max,national.unhealthy,AS_OF,
+    "Mean of all 495 upazilas, Open-Meteo CAMS model"].map(csvCell).join(","));
+  return "\ufeff"+lines.join("\n")+"\n";
+}
+/* One file in page order: upazilas by name, then district averages,
+   then division averages, then the national average. */
+function buildHierarchyCsv(){
+  var head=["Level","Name","Upazila","District","Division","Location_Point","Latitude","Longitude",
+    "Upazila_Count","US_AQI_Or_Average","Category","PM2_5_ug_m3_Or_Average","Min_AQI","Max_AQI","As_Of","Source"];
+  var lines=[head.join(",")];
+  upaRows.slice().sort(function(a,b){
+    return a.div.localeCompare(b.div) || a.district.localeCompare(b.district) || a.upazila.localeCompare(b.upazila);
+  }).forEach(function(r){
+    lines.push(["Upazila",r.upazila,r.upazila,r.district,r.div,r.lat+", "+r.lon,r.lat,r.lon,1,r.aqi,
+      cat(r.aqi).name,r.pm25,r.aqi,r.aqi,AS_OF,"Open-Meteo CAMS model"].map(csvCell).join(","));
+  });
+  distAvgList.forEach(function(d){
+    lines.push(["District Average",d.district,"",d.district,d.div,"","","",d.n,d.avg.toFixed(1),
+      cat(d.avg).name,d.pm25.toFixed(1),d.min,d.max,AS_OF,
+      "Mean of district upazilas, Open-Meteo CAMS model"].map(csvCell).join(","));
+  });
+  divAvgList.forEach(function(d){
+    lines.push(["Division Average",d.div,"","",d.div,"","","",d.n,d.avg.toFixed(1),
+      cat(d.avg).name,d.pm25.toFixed(1),d.min,d.max,AS_OF,
+      "Mean of division upazilas, Open-Meteo CAMS model"].map(csvCell).join(","));
+  });
+  lines.push(["National Average","Bangladesh","","","","","","",national.n,national.avg.toFixed(1),
+    cat(national.avg).name,national.pm25.toFixed(1),national.min,national.max,AS_OF,
+    "Mean of all 495 upazilas, Open-Meteo CAMS model"].map(csvCell).join(","));
+  return "\ufeff"+lines.join("\n")+"\n";
+}
+document.getElementById("dlHierarchyBtn").addEventListener("click",function(){
+  download("bangladesh-aqi-upazila-district-division-national.csv", buildHierarchyCsv(), "text/csv;charset=utf-8");
+});
+document.getElementById("dlNationalBtn").addEventListener("click",function(){
+  download("bangladesh-national-average-aqi.csv", buildNationalCsv(), "text/csv;charset=utf-8");
+});
+document.getElementById("dlUpaAllBtn").addEventListener("click",function(){
+  download("bangladesh-495-upazilas-aqi.csv", buildUpaCsv(upaByDesc), "text/csv;charset=utf-8");
+});
+document.getElementById("dlUpaFilteredBtn").addEventListener("click",function(){
+  download("bangladesh-upazilas-aqi-filtered.csv", buildUpaCsv(upaCurrent), "text/csv;charset=utf-8");
+});
+document.getElementById("dlDistAvgBtn").addEventListener("click",function(){
+  download("bangladesh-district-average-aqi.csv", buildDistAvgCsv(), "text/csv;charset=utf-8");
+});
+document.getElementById("dlDivAvgBtn").addEventListener("click",function(){
+  download("bangladesh-division-average-aqi.csv", buildDivAvgCsv(), "text/csv;charset=utf-8");
+});
+</script>
+</body>
+</html>
