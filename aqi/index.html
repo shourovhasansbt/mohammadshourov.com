@@ -248,6 +248,7 @@ var AREA_KM2 = {
   "Jamalpur":2115,"Mymensingh":4395,"Netrokona":2794,"Sherpur":1365
 };
 
+function init(){
 var DIVISIONS = ["Dhaka","Chattogram","Khulna","Rajshahi","Rangpur","Barishal","Sylhet","Mymensingh"];
 var CATS = [
   {max:50,  name:"Good", short:"Good", hex:"#0a8a4a", range:"0–50",
@@ -472,6 +473,27 @@ document.getElementById("dlFilteredBtn").addEventListener("click",function(){
 document.getElementById("dlHtmlBtn").addEventListener("click",function(){
   download("index.html", "<!doctype html>\n"+document.documentElement.outerHTML, "text/html;charset=utf-8");
 });
+
+} /* end init */
+/* Live update: fetch current AQI on every page load / refresh, UI unchanged */
+(function(){
+  var url='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+DATA.map(function(d){return d[3]}).join(',')
+    +'&longitude='+DATA.map(function(d){return d[4]}).join(',')
+    +'&current=us_aqi,pm2_5,pm10,carbon_monoxide,nitrogen_dioxide,ozone&timezone=Asia%2FDhaka';
+  fetch(url).then(function(r){return r.json()}).then(function(data){
+    if(!Array.isArray(data))data=[data];
+    data.forEach(function(item,i){
+      var c=item&&item.current; if(!c||!DATA[i])return;
+      if(c.us_aqi!=null)DATA[i][5]=Math.round(c.us_aqi);
+      if(c.pm2_5!=null)DATA[i][6]=c.pm2_5;
+      if(c.pm10!=null)DATA[i][7]=c.pm10;
+      if(c.carbon_monoxide!=null)DATA[i][8]=c.carbon_monoxide;
+      if(c.nitrogen_dioxide!=null)DATA[i][9]=c.nitrogen_dioxide;
+      if(c.ozone!=null)DATA[i][10]=c.ozone;
+      if(c.time)AS_OF=c.time.replace('T',' ')+' (Asia/Dhaka, live)';
+    });
+  }).catch(function(){}).then(function(){init()});
+})();
 </script>
 </body>
 </html>
