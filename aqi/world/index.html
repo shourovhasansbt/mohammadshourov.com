@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -272,8 +271,8 @@ var badCount = rows.filter(function(r){return r.aqi>150;}).length;
 var goodCount = rows.filter(function(r){return r.aqi<=100;}).length;
 document.getElementById("stats").innerHTML =
   stat("World average AQI", avg, '<span class="dot" style="background:'+cat(avg).hex+'"></span>'+cat(avg).name) +
-  stat("Worst capital", worst.aqi, esc(worst.en)+" · "+esc(worst.div)+" Country") +
-  stat("Cleanest capital", best.aqi, esc(best.en)+" · "+esc(best.div)+" Country") +
+  stat("Worst capital", worst.aqi, esc(worst.en)+" · "+esc(worst.bn)) +
+  stat("Cleanest capital", best.aqi, esc(best.en)+" · "+esc(best.bn)) +
   stat("Unhealthy or worse", badCount+" / 194 capitals",
        goodCount>0 ? goodCount+" capitals Good/Moderate" : "No capital is Good or Moderate");
 function stat(lab,big,sub){
@@ -285,7 +284,7 @@ function rankList(el,list){
   document.getElementById(el).innerHTML = list.map(function(r){
     return '<button type="button" class="rankrow" data-en="'+esc(r.en)+'">'+
       '<span class="rankno">'+r.rank+'</span>'+
-      '<span class="nm"><b>'+esc(r.en)+'</b><span>'+esc(r.div)+' Country · PM2.5 '+r.pm25+' µg/m³ · '+fmt(r.areaKm2)+' km²</span></span>'+
+      '<span class="nm"><b>'+esc(r.en)+'</b><span>'+esc(r.bn)+' · '+esc(r.div)+' · PM2.5 '+r.pm25+' µg/m³ · '+fmt(r.areaKm2)+' km²</span></span>'+
       '<span class="aqipill" style="background:'+cat(r.aqi).hex+'">'+r.aqi+'</span></button>';
   }).join("");
 }
@@ -359,8 +358,8 @@ function render(){
     var c = cat(r.aqi);
     var pct = Math.min(100, Math.round(r.aqi/300*100));
     return '<button type="button" class="card" data-en="'+esc(r.en)+'">'+
-      '<div class="top"><div><h3>'+esc(r.en)+'</h3><div class="en">'+esc(r.div)+' Country</div></div>'+
-      '<div class="rk">Rank '+r.rank+'/8</div></div>'+
+      '<div class="top"><div><h3>'+esc(r.en)+'</h3><div class="en">'+esc(r.bn)+' · '+esc(r.div)+'</div></div>'+
+      '<div class="rk">Rank '+r.rank+'/194</div></div>'+
       '<div class="aqibig"><span class="v" style="color:'+c.hex+'">'+r.aqi+'</span><span class="cat">'+c.name+'</span></div>'+
       '<div class="bar"><i style="width:'+pct+'%;background:'+c.hex+'"></i></div>'+
       '<div class="meta">'+
@@ -401,7 +400,7 @@ function openDetail(en){
   document.getElementById("dlgIn").innerHTML =
     '<button type="button" class="dlg-close" id="dlgClose" aria-label="Close">✕</button>'+
     '<h3 id="dlgTitle">'+esc(r.en)+' Capital</h3>'+
-    '<div style="color:var(--muted)">'+esc(r.div)+' Country · Rank '+r.rank+'/8 (worst first)</div>'+
+    '<div style="color:var(--muted)">'+esc(r.bn)+' · '+esc(r.div)+' · Rank '+r.rank+'/194 (worst first)</div>'+
     '<div class="aqibig"><span class="v" style="color:'+c.hex+'">'+r.aqi+'</span><span class="cat">'+c.name+'</span></div>'+
     '<div class="bar"><i style="width:'+Math.min(100,Math.round(r.aqi/300*100))+'%;background:'+c.hex+'"></i></div>'+
     '<div class="poll">'+
