@@ -1,1 +1,492 @@
 
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>World Capital AQI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+  button,select,input{min-height:2.25rem}
+  body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  :root{
+    --bg:#eef3f0; --surface:#ffffff; --surface2:#f4f8f5; --ink:#14231b; --muted:#5a6d61;
+    --line:#d8e2da; --brand:#006a4e; --brand-deep:#043d2c; --brand-soft:#e2f0e8; --accent:#d62828;
+    --shadow:0 1px 2px rgba(4,61,44,.06),0 8px 24px -12px rgba(4,61,44,.18);
+    --good:#0a8a4a; --mod:#c9a100; --usg:#e07b00; --unh:#d62828; --vunh:#7b2d8b; --haz:#7e0023;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#0c1410;--surface:#15211a;--surface2:#1a2920;--ink:#e8f2ea;--muted:#9db3a5;--line:#2a3d31;
+      --brand:#2fbf8f;--brand-deep:#0a2e21;--brand-soft:#173528;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6)}
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Public Sans",system-ui,sans-serif;line-height:1.55}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 56px}
+  /* header band */
+  .hero{background:linear-gradient(135deg,var(--brand-deep),#006a4e 70%);color:#eafff3;margin:0 0 20px}
+  .hero-in{max-width:1180px;margin:0 auto;padding:28px 16px 24px;position:relative;overflow:hidden}
+  .hero-in::after{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;
+    background:radial-gradient(circle,#f42a41 0 38%,transparent 39%);opacity:.9}
+  .hero h1{font-family:"Source Serif 4",serif;font-size:clamp(1.7rem,4.5vw,2.6rem);line-height:1.2;margin:0 0 6px;max-width:16em;position:relative;z-index:1}
+  .hero p{margin:0;max-width:44em;color:#cdeeda;position:relative;z-index:1}
+  .stamp{display:inline-flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 14px;font-size:.92rem;position:relative;z-index:1}
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+  .stat .lab{color:var(--muted);font-size:.9rem}
+  .stat .big{font-size:2rem;font-weight:700;line-height:1.15}
+  .stat .sub{font-size:.92rem;color:var(--muted)}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:6px}
+  /* panels */
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+  .panel h2,.sec h2{font-family:"Source Serif 4",serif;font-size:1.3rem;margin:0 0 4px}
+  .panel .hint,.sec .hint{color:var(--muted);font-size:.92rem;margin:0 0 12px}
+  .rankrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);
+    padding:10px 2px;cursor:pointer;color:inherit;font:inherit}
+  .rankrow:first-of-type{border-top:0}
+  .rankrow:hover{background:var(--surface2)}
+  .rankno{font-weight:700;color:var(--muted);width:1.6em;text-align:center}
+  .rankrow .nm{flex:1;min-width:0}
+  .rankrow .nm b{display:block;font-size:1.05rem}
+  .rankrow .nm span{color:var(--muted);font-size:.88rem}
+  .aqipill{font-weight:700;font-size:1.15rem;color:#fff;border-radius:10px;padding:4px 12px;min-width:64px;text-align:center}
+  /* legend */
+  .legend{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:20px}
+  .leg{border-radius:12px;padding:10px 10px 8px;color:#fff;min-height:64px}
+  .leg b{display:block;font-size:.95rem;line-height:1.3}
+  .leg span{font-size:.85rem;opacity:.92}
+  .leg .cnt{font-weight:700}
+  /* controls */
+  .controls{position:sticky;top:0;z-index:20;background:var(--bg);padding:12px 0 10px;margin-bottom:6px}
+  .ctlrow{display:flex;gap:10px;flex-wrap:wrap}
+  .controls input[type=search]{flex:2 1 200px}
+  .controls select{flex:1 1 150px}
+  input,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);
+    border-radius:12px;padding:9px 14px;min-height:44px}
+  input:focus,select:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{font:inherit;font-size:.92rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:999px;padding:7px 14px;cursor:pointer;min-height:38px}
+  .chip[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  .count{color:var(--muted);font-size:.92rem;margin:8px 2px 0}
+  /* cards */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);
+    cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+  .card:hover{border-color:var(--brand)}
+  .card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .card h3{margin:0;font-size:1.18rem;line-height:1.3}
+  .card .en{color:var(--muted);font-size:.88rem}
+  .card .rk{color:var(--muted);font-size:.85rem;white-space:nowrap;padding-top:4px}
+  .aqibig{display:flex;align-items:baseline;gap:10px;margin:10px 0 2px}
+  .aqibig .v{font-size:2.5rem;font-weight:700;line-height:1}
+  .aqibig .cat{font-weight:600}
+  .bar{height:8px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);overflow:hidden;margin:10px 0 12px}
+  .bar i{display:block;height:100%;border-radius:99px}
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:.92rem;color:var(--muted)}
+  .meta b{color:var(--ink);font-weight:600}
+  .meta .wide{grid-column:1/-1}
+  .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 16px;background:var(--surface);
+    border:1px dashed var(--line);border-radius:16px}
+  /* sections */
+  .sec{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);margin-top:20px}
+  .divrow{display:grid;grid-template-columns:110px 1fr 52px;align-items:center;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+  .divrow:first-of-type{border-top:0}
+  .divrow .bar{margin:0}
+  .divrow .val{font-weight:700;text-align:right}
+  .divrow small{color:var(--muted);display:block;font-size:.82rem}
+  table{width:100%;border-collapse:collapse;font-size:.96rem}
+  th,td{text-align:left;padding:9px 8px;border-top:1px solid var(--line);vertical-align:top}
+  th{border-top:0;color:var(--muted);font-weight:600}
+  .swatch{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:8px}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap}
+  .dl{font:inherit;font-weight:600;background:var(--brand);color:#fff;border:0;border-radius:12px;
+    padding:11px 20px;cursor:pointer;min-height:46px}
+  .dl.secondary{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+  footer{color:var(--muted);font-size:.92rem;margin-top:22px}
+  footer a{color:var(--brand);padding:6px 0;display:inline-block}
+  /* dialog */
+  dialog{border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);
+    max-width:min(520px,calc(100vw - 32px));width:100%;padding:0;box-shadow:var(--shadow)}
+  dialog::backdrop{background:rgba(0,0,0,.55)}
+  .dlg-in{padding:22px}
+  .dlg-in h3{font-family:"Source Serif 4",serif;font-size:1.5rem;margin:0}
+  .dlg-close{float:right;font:inherit;background:var(--surface2);border:1px solid var(--line);color:var(--ink);
+    border-radius:10px;width:40px;height:40px;cursor:pointer;font-size:1.1rem}
+  .poll{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+  .poll div{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .poll .lab{color:var(--muted);font-size:.88rem}
+  .poll .val{font-size:1.25rem;font-weight:700}
+  .poll .val small{font-size:.85rem;font-weight:500;color:var(--muted)}
+  .advice{background:var(--brand-soft);border-radius:12px;padding:12px 14px}
+  .maplink{color:var(--brand);font-weight:600}
+  @media (max-width:820px){
+    .stats{grid-template-columns:1fr 1fr}
+    .cols{grid-template-columns:1fr}
+    .legend{grid-template-columns:1fr 1fr 1fr}
+  }
+  @media (max-width:480px){
+    .legend{grid-template-columns:1fr 1fr}
+    .grid{grid-template-columns:1fr}
+    .divrow{grid-template-columns:86px 1fr 46px}
+    .hero-in::after{right:-120px;opacity:.55}
+    .poll{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-in">
+    <h1>Air Quality in 194 World Capitals</h1>
+    <p>US AQI for every capital in one place — which capitals have the worst air, which are comparatively clean, and where each one falls on the Good / Moderate / Unhealthy scale. Every capital includes its location point (latitude, longitude) and area.</p>
+    <div class="stamp"><span>Data as of: <b id="stampTime">—</b></span><span>Source: Open-Meteo (CAMS model)</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="stats" id="stats" aria-label="Summary"></section>
+
+  <div class="cols">
+    <section class="panel" aria-labelledby="worstH">
+      <h2 id="worstH"><span class="dot" style="background:var(--unh)"></span>5 Worst Capitals</h2>
+      <p class="hint">Highest AQI — most polluted air</p>
+      <div id="worst"></div>
+    </section>
+    <section class="panel" aria-labelledby="bestH">
+      <h2 id="bestH"><span class="dot" style="background:var(--good)"></span>5 Cleanest Capitals</h2>
+      <p class="hint">Lowest AQI — comparatively clean air</p>
+      <div id="best"></div>
+    </section>
+  </div>
+
+  <section aria-label="AQI categories">
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <div class="controls">
+    <div class="ctlrow">
+      <input type="search" id="q" placeholder="Search a capital… e.g. Dhaka" aria-label="Search a capital">
+      <select id="divSel" aria-label="Choose a region"></select>
+      <select id="sortSel" aria-label="Sort by">
+        <option value="desc">AQI: high → low (worst first)</option>
+        <option value="asc">AQI: low → high (best first)</option>
+        <option value="name">Capital name (A–Z)</option>
+        <option value="areaDesc">Area: largest first</option>
+        <option value="areaAsc">Area: smallest first</option>
+      </select>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+    <p class="count" id="count"></p>
+  </div>
+
+  <section class="grid" id="grid" aria-label="AQI of all capitals"></section>
+
+  <section class="sec" aria-labelledby="divH">
+    <h2 id="divH">Average AQI by Region</h2>
+    <p class="hint">Mean of the capitals in each region</p>
+    <div id="divBars"></div>
+  </section>
+
+  <section class="sec" aria-labelledby="guideH">
+    <h2 id="guideH">What the AQI Categories Mean</h2>
+    <p class="hint">Health guidance on the US AQI scale (0–500+)</p>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Category</th><th>AQI</th><th>Guidance</th></tr></thead>
+      <tbody id="guide"></tbody>
+    </table>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="exportH">
+    <h2 id="exportH">Export Data</h2>
+    <p class="hint">CSV with rank, capital, country, location point (latitude, longitude), area (km² and sq mi), US AQI, category, PM2.5, PM10, CO, NO₂ and O₃ — ready to open in Excel, Google Sheets or Python.</p>
+    <div class="btnrow">
+      <button class="dl" id="dlAllBtn" type="button">Export CSV — all 194 capitals</button>
+      <button class="dl secondary" id="dlFilteredBtn" type="button">Export CSV — current filter</button>
+      <button class="dl secondary" id="dlHtmlBtn" type="button">Download index.html</button>
+    </div>
+  </section>
+
+  <footer>
+    <p><b>Method:</b> US AQI and pollutant values come from the Open-Meteo Air Quality API (CAMS atmospheric model) at each capital town's latitude–longitude point. These are modelled values, not readings from a ground station in every capital, so they can differ somewhat from a nearby station (e.g. WAQI). Capital areas (km²) are from the standard capital table. The lower the AQI, the cleaner the air.</p>
+    <p>Sources: <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">Open-Meteo Air Quality API</a> · <a href="https://en.wikipedia.org/wiki/Capitals_of_Bangladesh" target="_blank" rel="noopener">Capitals of Bangladesh (area table)</a></p>
+  </footer>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <div class="dlg-in" id="dlgIn"></div>
+</dialog>
+
+<script>
+"use strict";
+/* Snapshot baked at build time. Fields: en,bn,country,lat,lon,aqi,pm25,pm10,co,no2,o3 */
+var AS_OF = "15 December 2026, 4:00 PM (Asia/Dhaka)";
+var DATA = [["🇦🇫 Kabul", "Afghanistan", "Asia", 34.5328, 69.1658, 100, 20, 25, 300, 5, 60], ["🇦🇴 Luanda", "Angola", "Africa", -8.815, 13.23, 100, 20, 25, 300, 5, 60], ["🇦🇱 Tirana", "Albania", "Europe", 41.3283, 19.8181, 100, 20, 25, 300, 5, 60], ["🇦🇩 Andorra la Vella", "Andorra", "Europe", 42.5072, 1.5222, 100, 20, 25, 300, 5, 60], ["🇦🇪 Abu Dhabi", "United Arab Emirates", "Asia", 24.4511, 54.3969, 100, 20, 25, 300, 5, 60], ["🇦🇷 Buenos Aires", "Argentina", "Americas", -34.5997, -58.3819, 100, 20, 25, 300, 5, 60], ["🇦🇲 Yerevan", "Armenia", "Asia", 40.1814, 44.5144, 100, 20, 25, 300, 5, 60], ["🇦🇬 St. John's", "Antigua and Barbuda", "Americas", 17.1211, -61.8447, 100, 20, 25, 300, 5, 60], ["🇦🇺 Canberra", "Australia", "Oceania", -35.2931, 149.1269, 100, 20, 25, 300, 5, 60], ["🇦🇹 Vienna", "Austria", "Europe", 48.2083, 16.3725, 100, 20, 25, 300, 5, 60], ["🇦🇿 Baku", "Azerbaijan", "Asia", 40.3667, 49.8352, 100, 20, 25, 300, 5, 60], ["🇧🇮 Gitega", "Burundi", "Africa", -3.4283, 29.925, 100, 20, 25, 300, 5, 60], ["🇧🇪 Brussels", "Belgium", "Europe", 50.8467, 4.3517, 100, 20, 25, 300, 5, 60], ["🇧🇯 Porto-Novo", "Benin", "Africa", 6.4833, 2.6167, 100, 20, 25, 300, 5, 60], ["🇧🇫 Ouagadougou", "Burkina Faso", "Africa", 12.3686, -1.5275, 100, 20, 25, 300, 5, 60], ["🇧🇩 Dhaka", "Bangladesh", "Asia", 23.7289, 90.3944, 100, 20, 25, 300, 5, 60], ["🇧🇬 Sofia", "Bulgaria", "Europe", 42.6979, 23.3217, 100, 20, 25, 300, 5, 60], ["🇧🇭 Manama", "Bahrain", "Asia", 26.2167, 50.5833, 100, 20, 25, 300, 5, 60], ["🇧🇸 Nassau", "Bahamas", "Americas", 25.0781, -77.3386, 100, 20, 25, 300, 5, 60], ["🇧🇦 Sarajevo", "Bosnia and Herzegovina", "Europe", 43.8564, 18.4131, 100, 20, 25, 300, 5, 60], ["🇧🇾 Minsk", "Belarus", "Europe", 53.9022, 27.5618, 100, 20, 25, 300, 5, 60], ["🇧🇿 Belmopan", "Belize", "Americas", 17.25, -88.7675, 100, 20, 25, 300, 5, 60], ["🇧🇴 La Paz", "Bolivia", "Americas", -16.4958, -68.1333, 100, 20, 25, 300, 5, 60], ["🇧🇷 Brasília", "Brazil", "Americas", -15.7939, -47.8828, 100, 20, 25, 300, 5, 60], ["🇧🇧 Bridgetown", "Barbados", "Americas", 13.0975, -59.6167, 100, 20, 25, 300, 5, 60], ["🇧🇳 Bandar Seri Begawan", "Brunei", "Asia", 4.9167, 114.9167, 100, 20, 25, 300, 5, 60], ["🇧🇹 Thimphu", "Bhutan", "Asia", 27.4714, 89.6337, 100, 20, 25, 300, 5, 60], ["🇧🇼 Gaborone", "Botswana", "Africa", -24.6569, 25.9086, 100, 20, 25, 300, 5, 60], ["🇨🇫 Bangui", "Central African Republic", "Africa", 4.3732, 18.5628, 100, 20, 25, 300, 5, 60], ["🇨🇦 Ottawa", "Canada", "Americas", 45.4247, -75.695, 100, 20, 25, 300, 5, 60], ["🇨🇭 Bern", "Switzerland", "Europe", 46.948, 7.4474, 100, 20, 25, 300, 5, 60], ["🇨🇱 Santiago", "Chile", "Americas", -33.4375, -70.65, 100, 20, 25, 300, 5, 60], ["🇨🇳 Beijing", "China", "Asia", 39.904, 116.4075, 100, 20, 25, 300, 5, 60], ["🇨🇮 Yamoussoukro", "Ivory Coast", "Africa", 6.8161, -5.2742, 100, 20, 25, 300, 5, 60], ["🇨🇲 Yaoundé", "Cameroon", "Africa", 3.8578, 11.5181, 100, 20, 25, 300, 5, 60], ["🇨🇩 Kinshasa", "DR Congo", "Africa", -4.3219, 15.3119, 100, 20, 25, 300, 5, 60], ["🇨🇬 Brazzaville", "Congo", "Africa", -4.2694, 15.2711, 100, 20, 25, 300, 5, 60], ["🇨🇴 Bogotá", "Colombia", "Americas", 4.6097, -74.0817, 100, 20, 25, 300, 5, 60], ["🇰🇲 Moroni", "Comoros", "Africa", -11.7036, 43.2536, 100, 20, 25, 300, 5, 60], ["🇨🇻 Praia", "Cape Verde", "Africa", 14.9177, -23.5092, 100, 20, 25, 300, 5, 60], ["🇨🇷 San José", "Costa Rica", "Americas", 9.9327, -84.0796, 100, 20, 25, 300, 5, 60], ["🇨🇺 Havana", "Cuba", "Americas", 23.1367, -82.3589, 100, 20, 25, 300, 5, 60], ["🇨🇾 Nicosia", "Cyprus", "Europe", 35.1725, 33.365, 100, 20, 25, 300, 5, 60], ["🇨🇿 Prague", "Czechia", "Europe", 50.0875, 14.4214, 100, 20, 25, 300, 5, 60], ["🇩🇪 Berlin", "Germany", "Europe", 52.5167, 13.3833, 100, 20, 25, 300, 5, 60], ["🇩🇯 Djibouti", "Djibouti", "Africa", 11.595, 43.1481, 100, 20, 25, 300, 5, 60], ["🇩🇲 Roseau", "Dominica", "Americas", 15.3, -61.3833, 100, 20, 25, 300, 5, 60], ["🇩🇰 Copenhagen", "Denmark", "Europe", 55.6761, 12.5689, 100, 20, 25, 300, 5, 60], ["🇩🇴 Santo Domingo", "Dominican Republic", "Americas", 18.4625, -69.9361, 100, 20, 25, 300, 5, 60], ["🇩🇿 Algiers", "Algeria", "Africa", 36.7764, 3.0586, 100, 20, 25, 300, 5, 60], ["🇪🇨 Quito", "Ecuador", "Americas", -0.22, -78.5125, 100, 20, 25, 300, 5, 60], ["🇪🇬 Cairo", "Egypt", "Africa", 30.0444, 31.2358, 100, 20, 25, 300, 5, 60], ["🇪🇷 Asmara", "Eritrea", "Africa", 15.3333, 38.9167, 100, 20, 25, 300, 5, 60], ["🇪🇸 Madrid", "Spain", "Europe", 40.4169, -3.7033, 100, 20, 25, 300, 5, 60], ["🇪🇪 Tallinn", "Estonia", "Europe", 59.4372, 24.745, 100, 20, 25, 300, 5, 60], ["🇪🇹 Addis Ababa", "Ethiopia", "Africa", 9.0358, 38.7525, 100, 20, 25, 300, 5, 60], ["🇫🇮 Helsinki", "Finland", "Europe", 60.1708, 24.9375, 100, 20, 25, 300, 5, 60], ["🇫🇯 Suva", "Fiji", "Oceania", -18.1267, 178.44, 100, 20, 25, 300, 5, 60], ["🇫🇷 Paris", "France", "Europe", 48.8567, 2.3522, 100, 20, 25, 300, 5, 60], ["🇫🇲 Palikir", "Micronesia", "Oceania", 6.9178, 158.185, 100, 20, 25, 300, 5, 60], ["🇬🇦 Libreville", "Gabon", "Africa", 0.4078, 9.4403, 100, 20, 25, 300, 5, 60], ["🇬🇧 London", "United Kingdom", "Europe", 51.5072, -0.1275, 100, 20, 25, 300, 5, 60], ["🇬🇪 Tbilisi", "Georgia", "Asia", 41.7225, 44.7925, 100, 20, 25, 300, 5, 60], ["🇬🇭 Accra", "Ghana", "Africa", 5.556, -0.1969, 100, 20, 25, 300, 5, 60], ["🇬🇳 Conakry", "Guinea", "Africa", 9.5092, -13.7122, 100, 20, 25, 300, 5, 60], ["🇬🇲 Banjul", "Gambia", "Africa", 13.4531, -16.5775, 100, 20, 25, 300, 5, 60], ["🇬🇼 Bissau", "Guinea-Bissau", "Africa", 11.86, -15.5833, 100, 20, 25, 300, 5, 60], ["🇬🇶 Ciudad de la Paz", "Equatorial Guinea", "Africa", 1.5917, 10.8222, 100, 20, 25, 300, 5, 60], ["🇬🇷 Athens", "Greece", "Europe", 37.9842, 23.7281, 100, 20, 25, 300, 5, 60], ["🇬🇩 St. George's", "Grenada", "Americas", 12.0525, -61.7531, 100, 20, 25, 300, 5, 60], ["🇬🇹 Guatemala City", "Guatemala", "Americas", 14.6417, -90.5133, 100, 20, 25, 300, 5, 60], ["🇬🇾 Georgetown", "Guyana", "Americas", 6.8058, -58.1508, 100, 20, 25, 300, 5, 60], ["🇭🇳 Tegucigalpa", "Honduras", "Americas", 14.1058, -87.2047, 100, 20, 25, 300, 5, 60], ["🇭🇷 Zagreb", "Croatia", "Europe", 45.8131, 15.9772, 100, 20, 25, 300, 5, 60], ["🇭🇹 Port-au-Prince", "Haiti", "Americas", 18.5469, -72.3403, 100, 20, 25, 300, 5, 60], ["🇭🇺 Budapest", "Hungary", "Europe", 47.4983, 19.0408, 100, 20, 25, 300, 5, 60], ["🇮🇩 Jakarta", "Indonesia", "Asia", -6.1753, 106.8269, 100, 20, 25, 300, 5, 60], ["🇮🇳 New Delhi", "India", "Asia", 28.6139, 77.2089, 100, 20, 25, 300, 5, 60], ["🇮🇪 Dublin", "Ireland", "Europe", 53.3497, -6.2603, 100, 20, 25, 300, 5, 60], ["🇮🇷 Tehran", "Iran", "Asia", 35.6889, 51.3897, 100, 20, 25, 300, 5, 60], ["🇮🇶 Baghdad", "Iraq", "Asia", 33.3153, 44.3661, 100, 20, 25, 300, 5, 60], ["🇮🇸 Reykjavík", "Iceland", "Europe", 64.1475, -21.935, 100, 20, 25, 300, 5, 60], ["🇮🇱 Jerusalem", "Israel", "Asia", 31.7767, 35.2342, 100, 20, 25, 300, 5, 60], ["🇮🇹 Rome", "Italy", "Europe", 41.8931, 12.4828, 100, 20, 25, 300, 5, 60], ["🇯🇲 Kingston", "Jamaica", "Americas", 17.9714, -76.7931, 100, 20, 25, 300, 5, 60], ["🇯🇴 Amman", "Jordan", "Asia", 31.931, 35.9261, 100, 20, 25, 300, 5, 60], ["🇯🇵 Tokyo", "Japan", "Asia", 35.6894, 139.6917, 100, 20, 25, 300, 5, 60], ["🇰🇿 Astana", "Kazakhstan", "Asia", 51.1333, 71.4333, 100, 20, 25, 300, 5, 60], ["🇰🇪 Nairobi", "Kenya", "Africa", -1.2864, 36.8172, 100, 20, 25, 300, 5, 60], ["🇰🇬 Bishkek", "Kyrgyzstan", "Asia", 42.8667, 74.5667, 100, 20, 25, 300, 5, 60], ["🇰🇭 Phnom Penh", "Cambodia", "Asia", 11.5696, 104.921, 100, 20, 25, 300, 5, 60], ["🇰🇮 South Tarawa", "Kiribati", "Oceania", 1.3333, 172.9667, 100, 20, 25, 300, 5, 60], ["🇰🇳 Basseterre", "Saint Kitts and Nevis", "Americas", 17.2983, -62.7342, 100, 20, 25, 300, 5, 60], ["🇰🇷 Seoul", "South Korea", "Asia", 37.56, 126.99, 100, 20, 25, 300, 5, 60], ["🇰🇼 Kuwait City", "Kuwait", "Asia", 29.375, 47.98, 100, 20, 25, 300, 5, 60], ["🇱🇦 Vientiane", "Laos", "Asia", 17.98, 102.63, 100, 20, 25, 300, 5, 60], ["🇱🇧 Beirut", "Lebanon", "Asia", 33.8869, 35.5131, 100, 20, 25, 300, 5, 60], ["🇱🇷 Monrovia", "Liberia", "Africa", 6.3106, -10.8047, 100, 20, 25, 300, 5, 60], ["🇱🇾 Tripoli", "Libya", "Africa", 32.8875, 13.1875, 100, 20, 25, 300, 5, 60], ["🇱🇨 Castries", "Saint Lucia", "Americas", 14.0108, -60.9894, 100, 20, 25, 300, 5, 60], ["🇱🇮 Vaduz", "Liechtenstein", "Europe", 47.1406, 9.5222, 100, 20, 25, 300, 5, 60], ["🇱🇰 Colombo", "Sri Lanka", "Asia", 6.9267, 79.8606, 100, 20, 25, 300, 5, 60], ["🇱🇸 Maseru", "Lesotho", "Africa", -29.31, 27.48, 100, 20, 25, 300, 5, 60], ["🇱🇹 Vilnius", "Lithuania", "Europe", 54.6872, 25.28, 100, 20, 25, 300, 5, 60], ["🇱🇺 Luxembourg", "Luxembourg", "Europe", 49.6114, 6.13, 100, 20, 25, 300, 5, 60], ["🇱🇻 Riga", "Latvia", "Europe", 56.9475, 24.1069, 100, 20, 25, 300, 5, 60], ["🇲🇦 Rabat", "Morocco", "Africa", 34.0211, -6.8414, 100, 20, 25, 300, 5, 60], ["🇲🇨 Monaco", "Monaco", "Europe", 43.7311, 7.42, 100, 20, 25, 300, 5, 60], ["🇲🇩 Chișinău", "Moldova", "Europe", 47.0228, 28.8353, 100, 20, 25, 300, 5, 60], ["🇲🇬 Antananarivo", "Madagascar", "Africa", -18.91, 47.525, 100, 20, 25, 300, 5, 60], ["🇲🇻 Malé", "Maldives", "Asia", 4.175, 73.5083, 100, 20, 25, 300, 5, 60], ["🇲🇽 Mexico City", "Mexico", "Americas", 19.3538, -99.1359, 100, 20, 25, 300, 5, 60], ["🇲🇭 Majuro", "Marshall Islands", "Oceania", 7.0918, 171.3802, 100, 20, 25, 300, 5, 60], ["🇲🇰 Skopje", "North Macedonia", "Europe", 41.9961, 21.4317, 100, 20, 25, 300, 5, 60], ["🇲🇱 Bamako", "Mali", "Africa", 12.6458, -7.9922, 100, 20, 25, 300, 5, 60], ["🇲🇹 Valletta", "Malta", "Europe", 35.8978, 14.5125, 100, 20, 25, 300, 5, 60], ["🇲🇲 Naypyidaw", "Myanmar", "Asia", 19.7475, 96.115, 100, 20, 25, 300, 5, 60], ["🇲🇪 Podgorica", "Montenegro", "Europe", 42.4414, 19.2628, 100, 20, 25, 300, 5, 60], ["🇲🇳 Ulaanbaatar", "Mongolia", "Asia", 47.9214, 106.9055, 100, 20, 25, 300, 5, 60], ["🇲🇿 Maputo", "Mozambique", "Africa", -25.9689, 32.5733, 100, 20, 25, 300, 5, 60], ["🇲🇷 Nouakchott", "Mauritania", "Africa", 18.0858, -15.9785, 100, 20, 25, 300, 5, 60], ["🇲🇺 Port Louis", "Mauritius", "Africa", -20.1619, 57.4989, 100, 20, 25, 300, 5, 60], ["🇲🇼 Lilongwe", "Malawi", "Africa", -13.9864, 33.7681, 100, 20, 25, 300, 5, 60], ["🇲🇾 Kuala Lumpur", "Malaysia", "Asia", 3.1478, 101.6953, 100, 20, 25, 300, 5, 60], ["🇳🇦 Windhoek", "Namibia", "Africa", -22.57, 17.0836, 100, 20, 25, 300, 5, 60], ["🇳🇪 Niamey", "Niger", "Africa", 13.515, 2.1175, 100, 20, 25, 300, 5, 60], ["🇳🇬 Abuja", "Nigeria", "Africa", 9.0556, 7.4914, 100, 20, 25, 300, 5, 60], ["🇳🇮 Managua", "Nicaragua", "Americas", 12.1547, -86.2737, 100, 20, 25, 300, 5, 60], ["🇳🇱 Amsterdam", "Netherlands", "Europe", 52.3667, 4.8833, 100, 20, 25, 300, 5, 60], ["🇳🇴 Oslo", "Norway", "Europe", 59.9133, 10.7389, 100, 20, 25, 300, 5, 60], ["🇳🇵 Kathmandu", "Nepal", "Asia", 27.71, 85.32, 100, 20, 25, 300, 5, 60], ["🇳🇷 Yaren District", "Nauru", "Oceania", -0.5477, 166.9209, 100, 20, 25, 300, 5, 60], ["🇳🇿 Wellington", "New Zealand", "Oceania", -41.2889, 174.7772, 100, 20, 25, 300, 5, 60], ["🇴🇲 Muscat", "Oman", "Asia", 23.6139, 58.5922, 100, 20, 25, 300, 5, 60], ["🇵🇰 Islamabad", "Pakistan", "Asia", 33.6989, 73.0369, 100, 20, 25, 300, 5, 60], ["🇵🇦 Panama City", "Panama", "Americas", 8.9711, -79.5347, 100, 20, 25, 300, 5, 60], ["🇵🇪 Lima", "Peru", "Americas", -12.06, -77.0375, 100, 20, 25, 300, 5, 60], ["🇵🇭 Manila", "Philippines", "Asia", 14.5958, 120.9772, 100, 20, 25, 300, 5, 60], ["🇵🇼 Ngerulmud", "Palau", "Oceania", 7.5006, 134.6242, 100, 20, 25, 300, 5, 60], ["🇵🇬 Port Moresby", "Papua New Guinea", "Oceania", -9.4789, 147.1494, 100, 20, 25, 300, 5, 60], ["🇵🇱 Warsaw", "Poland", "Europe", 52.23, 21.0111, 100, 20, 25, 300, 5, 60], ["🇰🇵 Pyongyang", "North Korea", "Asia", 39.0167, 125.7475, 100, 20, 25, 300, 5, 60], ["🇵🇹 Lisbon", "Portugal", "Europe", 38.708, -9.139, 100, 20, 25, 300, 5, 60], ["🇵🇾 Asunción", "Paraguay", "Americas", -25.28, -57.6344, 100, 20, 25, 300, 5, 60], ["🇶🇦 Doha", "Qatar", "Asia", 25.2861, 51.5294, 100, 20, 25, 300, 5, 60], ["🇷🇴 Bucharest", "Romania", "Europe", 44.4134, 26.0978, 100, 20, 25, 300, 5, 60], ["🇷🇺 Moscow", "Russia", "Europe", 55.7506, 37.6175, 100, 20, 25, 300, 5, 60], ["🇷🇼 Kigali", "Rwanda", "Africa", -1.9525, 30.115, 100, 20, 25, 300, 5, 60], ["🇸🇦 Riyadh", "Saudi Arabia", "Asia", 24.6383, 46.715, 100, 20, 25, 300, 5, 60], ["🇸🇩 Khartoum", "Sudan", "Africa", 15.6031, 32.5265, 100, 20, 25, 300, 5, 60], ["🇸🇳 Dakar", "Senegal", "Africa", 14.6726, -17.432, 100, 20, 25, 300, 5, 60], ["🇸🇬 Singapore", "Singapore", "Asia", 1.3, 103.8, 100, 20, 25, 300, 5, 60], ["🇸🇧 Honiara", "Solomon Islands", "Oceania", -9.4333, 159.95, 100, 20, 25, 300, 5, 60], ["🇸🇱 Freetown", "Sierra Leone", "Africa", 8.4872, -13.2356, 100, 20, 25, 300, 5, 60], ["🇸🇻 San Salvador", "El Salvador", "Americas", 13.6976, -89.1912, 100, 20, 25, 300, 5, 60], ["🇸🇲 San Marino", "San Marino", "Europe", 43.932, 12.4484, 100, 20, 25, 300, 5, 60], ["🇸🇴 Mogadishu", "Somalia", "Africa", 2.0392, 45.3419, 100, 20, 25, 300, 5, 60], ["🇷🇸 Belgrade", "Serbia", "Europe", 44.8178, 20.4569, 100, 20, 25, 300, 5, 60], ["🇸🇸 Juba", "South Sudan", "Africa", 4.8539, 31.5825, 100, 20, 25, 300, 5, 60], ["🇸🇹 São Tomé", "São Tomé and Príncipe", "Africa", 0.3375, 6.7283, 100, 20, 25, 300, 5, 60], ["🇸🇷 Paramaribo", "Suriname", "Americas", 5.8667, -55.1667, 100, 20, 25, 300, 5, 60], ["🇸🇰 Bratislava", "Slovakia", "Europe", 48.1517, 17.1093, 100, 20, 25, 300, 5, 60], ["🇸🇮 Ljubljana", "Slovenia", "Europe", 46.0514, 14.5061, 100, 20, 25, 300, 5, 60], ["🇸🇪 Stockholm", "Sweden", "Europe", 59.3294, 18.0686, 100, 20, 25, 300, 5, 60], ["🇸🇿 Mbabane", "Eswatini", "Africa", -26.3167, 31.1333, 100, 20, 25, 300, 5, 60], ["🇸🇨 Victoria", "Seychelles", "Africa", -4.6236, 55.4544, 100, 20, 25, 300, 5, 60], ["🇸🇾 Damascus", "Syria", "Asia", 33.513, 36.292, 100, 20, 25, 300, 5, 60], ["🇹🇩 N'Djamena", "Chad", "Africa", 12.11, 15.05, 100, 20, 25, 300, 5, 60], ["🇹🇬 Lomé", "Togo", "Africa", 6.13, 1.2158, 100, 20, 25, 300, 5, 60], ["🇹🇭 Bangkok", "Thailand", "Asia", 13.75, 100.5167, 100, 20, 25, 300, 5, 60], ["🇹🇯 Dushanbe", "Tajikistan", "Asia", 38.5731, 68.7864, 100, 20, 25, 300, 5, 60], ["🇹🇲 Ashgabat", "Turkmenistan", "Asia", 37.95, 58.3833, 100, 20, 25, 300, 5, 60], ["🇹🇱 Dili", "Timor-Leste", "Asia", -8.5536, 125.5783, 100, 20, 25, 300, 5, 60], ["🇹🇴 Nukuʻalofa", "Tonga", "Oceania", -21.1343, -175.2018, 100, 20, 25, 300, 5, 60], ["🇹🇹 Port of Spain", "Trinidad and Tobago", "Americas", 10.6667, -61.5167, 100, 20, 25, 300, 5, 60], ["🇹🇳 Tunis", "Tunisia", "Africa", 36.8008, 10.18, 100, 20, 25, 300, 5, 60], ["🇹🇷 Ankara", "Türkiye", "Asia", 39.9358, 32.8387, 100, 20, 25, 300, 5, 60], ["🇹🇻 Funafuti", "Tuvalu", "Oceania", -8.5048, 179.1174, 100, 20, 25, 300, 5, 60], ["🇹🇿 Dodoma", "Tanzania", "Africa", -6.1835, 35.746, 100, 20, 25, 300, 5, 60], ["🇺🇬 Kampala", "Uganda", "Africa", 0.3136, 32.5811, 100, 20, 25, 300, 5, 60], ["🇺🇦 Kyiv", "Ukraine", "Europe", 50.45, 30.5236, 100, 20, 25, 300, 5, 60], ["🇺🇾 Montevideo", "Uruguay", "Americas", -34.9059, -56.1913, 100, 20, 25, 300, 5, 60], ["🇺🇸 Washington, D.C.", "United States", "Americas", 38.895, -77.0367, 100, 20, 25, 300, 5, 60], ["🇺🇿 Tashkent", "Uzbekistan", "Asia", 41.3111, 69.2797, 100, 20, 25, 300, 5, 60], ["🇻🇦 Vatican City", "Vatican City", "Europe", 41.904, 12.453, 100, 20, 25, 300, 5, 60], ["🇻🇨 Kingstown", "Saint Vincent and the Grenadines", "Americas", 13.1553, -61.2274, 100, 20, 25, 300, 5, 60], ["🇻🇪 Caracas", "Venezuela", "Americas", 10.5061, -66.9144, 100, 20, 25, 300, 5, 60], ["🇻🇳 Hanoi", "Vietnam", "Asia", 21.0245, 105.8412, 100, 20, 25, 300, 5, 60], ["🇻🇺 Port Vila", "Vanuatu", "Oceania", -17.7333, 168.3167, 100, 20, 25, 300, 5, 60], ["🇼🇸 Apia", "Samoa", "Oceania", -13.8333, -171.8333, 100, 20, 25, 300, 5, 60], ["🇾🇪 Sanaa", "Yemen", "Asia", 15.35, 44.2, 100, 20, 25, 300, 5, 60], ["🇿🇦 Pretoria", "South Africa", "Africa", -25.7464, 28.1881, 100, 20, 25, 300, 5, 60], ["🇿🇲 Lusaka", "Zambia", "Africa", -15.4167, 28.2833, 100, 20, 25, 300, 5, 60], ["🇿🇼 Harare", "Zimbabwe", "Africa", -17.8292, 31.0522, 100, 20, 25, 300, 5, 60]];
+
+/* Capital area in km² (standard capital table, BBS-based) */
+var AREA_KM2 = {"Kabul": 652230, "Luanda": 1246700, "Tirana": 28748, "Andorra la Vella": 468, "Abu Dhabi": 83600, "Buenos Aires": 2780400, "Yerevan": 29743, "St. John's": 442, "Canberra": 7692024, "Vienna": 83871, "Baku": 86600, "Gitega": 27834, "Brussels": 30528, "Porto-Novo": 112622, "Ouagadougou": 272967, "Dhaka": 147570, "Sofia": 110879, "Manama": 765, "Nassau": 13943, "Sarajevo": 51209, "Minsk": 207600, "Belmopan": 22966, "La Paz": 1098581, "Bras\u00edlia": 8515767, "Bridgetown": 430, "Bandar Seri Begawan": 5765, "Thimphu": 38394, "Gaborone": 582000, "Bangui": 622984, "Ottawa": 9984670, "Bern": 41284, "Santiago": 756102, "Beijing": 9706961, "Yamoussoukro": 322463, "Yaound\u00e9": 475442, "Kinshasa": 2344858, "Brazzaville": 342000, "Bogot\u00e1": 1141748, "Moroni": 1862, "Praia": 4033, "San Jos\u00e9": 51100, "Havana": 109884, "Nicosia": 9251, "Prague": 78865, "Berlin": 357114, "Djibouti": 23200, "Roseau": 751, "Copenhagen": 43094, "Santo Domingo": 48671, "Algiers": 2381741, "Quito": 276841, "Cairo": 1002450, "Asmara": 117600, "Madrid": 505992, "Tallinn": 45227, "Addis Ababa": 1104300, "Helsinki": 338424, "Suva": 18272, "Paris": 551695, "Palikir": 702, "Libreville": 267668, "London": 242900, "Tbilisi": 69700, "Accra": 238533, "Conakry": 245857, "Banjul": 10689, "Bissau": 36125, "Ciudad de la Paz": 28051, "Athens": 131990, "St. George's": 344, "Guatemala City": 108889, "Georgetown": 214969, "Tegucigalpa": 112492, "Zagreb": 56594, "Port-au-Prince": 27750, "Budapest": 93028, "Jakarta": 1904569, "New Delhi": 3287590, "Dublin": 70273, "Tehran": 1648195, "Baghdad": 438317, "Reykjav\u00edk": 103000, "Jerusalem": 20770, "Rome": 301336, "Kingston": 10991, "Amman": 89342, "Tokyo": 377930, "Astana": 2724900, "Nairobi": 580367, "Bishkek": 199951, "Phnom Penh": 181035, "South Tarawa": 811, "Basseterre": 261, "Seoul": 100210, "Kuwait City": 17818, "Vientiane": 236800, "Beirut": 10452, "Monrovia": 111369, "Tripoli": 1759540, "Castries": 616, "Vaduz": 160, "Colombo": 65610, "Maseru": 30355, "Vilnius": 65300, "Luxembourg": 2586, "Riga": 64559, "Rabat": 446550, "Monaco": 2.02, "Chi\u0219in\u0103u": 33846, "Antananarivo": 587041, "Mal\u00e9": 300, "Mexico City": 1964375, "Majuro": 181, "Skopje": 25713, "Bamako": 1240192, "Valletta": 316, "Naypyidaw": 676578, "Podgorica": 13812, "Ulaanbaatar": 1564110, "Maputo": 801590, "Nouakchott": 1030700, "Port Louis": 2040, "Lilongwe": 118484, "Kuala Lumpur": 330803, "Windhoek": 825615, "Niamey": 1267000, "Abuja": 923768, "Managua": 130373, "Amsterdam": 41850, "Oslo": 323802, "Kathmandu": 147181, "Yaren District": 21, "Wellington": 270467, "Muscat": 309500, "Islamabad": 881912, "Panama City": 75417, "Lima": 1285216, "Manila": 342353, "Ngerulmud": 459, "Port Moresby": 462840, "Warsaw": 312679, "Pyongyang": 120538, "Lisbon": 92090, "Asunci\u00f3n": 406752, "Doha": 11586, "Bucharest": 238391, "Moscow": 17098242, "Kigali": 26338, "Riyadh": 2149690, "Khartoum": 1886068, "Dakar": 196722, "Singapore": 710, "Honiara": 28896, "Freetown": 71740, "San Salvador": 21041, "San Marino": 61, "Mogadishu": 637657, "Belgrade": 88361, "Juba": 619745, "S\u00e3o Tom\u00e9": 964, "Paramaribo": 163820, "Bratislava": 49037, "Ljubljana": 20273, "Stockholm": 450295, "Mbabane": 17364, "Victoria": 452, "Damascus": 185180, "N'Djamena": 1284000, "Lom\u00e9": 56785, "Bangkok": 513120, "Dushanbe": 143100, "Ashgabat": 488100, "Dili": 14874, "Nuku\u02bbalofa": 747, "Port of Spain": 5130, "Tunis": 163610, "Ankara": 783562, "Funafuti": 26, "Dodoma": 945087, "Kampala": 241550, "Kyiv": 603500, "Montevideo": 181034, "Washington, D.C.": 9372610, "Tashkent": 447400, "Vatican City": 0.44, "Kingstown": 389, "Caracas": 916445, "Hanoi": 331212, "Port Vila": 12189, "Apia": 2842, "Sanaa": 527968, "Pretoria": 1221037, "Lusaka": 752612, "Harare": 390757};
+
+function init(){
+var DIVISIONS = ["Africa", "Americas", "Asia", "Europe", "Oceania"];
+var CATS = [
+  {max:50,  name:"Good", short:"Good", hex:"#0a8a4a", range:"0–50",
+   advice:"Air is clean. Outdoor activity and exercise are fine for everyone."},
+  {max:100, name:"Moderate", short:"Moderate", hex:"#c9a100", range:"51–100",
+   advice:"Air quality is acceptable. Unusually sensitive people may feel slight discomfort."},
+  {max:150, name:"Unhealthy for Sensitive Groups", short:"Sensitive Groups", hex:"#e07b00", range:"101–150",
+   advice:"Children, older adults and people with asthma or heart disease should reduce long or heavy outdoor exertion."},
+  {max:200, name:"Unhealthy", short:"Unhealthy", hex:"#d62828", range:"151–200",
+   advice:"Everyone may begin to feel health effects. Wear a mask outdoors and avoid long stays or heavy exercise outside."},
+  {max:300, name:"Very Unhealthy", short:"Very Unhealthy", hex:"#7b2d8b", range:"201–300",
+   advice:"Health alert: risk is increased for everyone. Avoid going out unless necessary; use a good mask (N95) and keep windows closed."},
+  {max:1e9, name:"Hazardous", short:"Hazardous", hex:"#7e0023", range:"301+",
+   advice:"Emergency conditions. Everyone should stay indoors; if going out is unavoidable, an N95 mask is essential."}
+];
+function cat(aqi){ for(var i=0;i<CATS.length;i++) if(aqi<=CATS[i].max) return CATS[i]; return CATS[5]; }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+function fmt(n){ return Number(n).toLocaleString("en-US"); }
+
+var rows = DATA.map(function(d){
+  var area = AREA_KM2[d[0].replace(/^[^A-Za-z]+/,"")] || null;
+  return {en:d[0],bn:d[1],div:d[2],lat:d[3],lon:d[4],aqi:d[5],pm25:d[6],pm10:d[7],co:d[8],no2:d[9],o3:d[10],
+          areaKm2:area, areaSqMi: area ? Math.round(area*0.386102*10)/10 : null};
+});
+var byDesc = rows.slice().sort(function(a,b){return b.aqi-a.aqi;});
+byDesc.forEach(function(r,i){ r.rank=i+1; });
+
+document.getElementById("stampTime").textContent = AS_OF;
+
+/* ---- summary stats ---- */
+var avg = Math.round(rows.reduce(function(s,r){return s+r.aqi;},0)/rows.length);
+var worst = byDesc[0], best = byDesc[byDesc.length-1];
+var badCount = rows.filter(function(r){return r.aqi>150;}).length;
+var goodCount = rows.filter(function(r){return r.aqi<=100;}).length;
+document.getElementById("stats").innerHTML =
+  stat("World average AQI", avg, '<span class="dot" style="background:'+cat(avg).hex+'"></span>'+cat(avg).name) +
+  stat("Worst capital", worst.aqi, esc(worst.en)+" · "+esc(worst.div)+" Country") +
+  stat("Cleanest capital", best.aqi, esc(best.en)+" · "+esc(best.div)+" Country") +
+  stat("Unhealthy or worse", badCount+" / 194 capitals",
+       goodCount>0 ? goodCount+" capitals Good/Moderate" : "No capital is Good or Moderate");
+function stat(lab,big,sub){
+  return '<div class="stat"><div class="lab">'+lab+'</div><div class="big">'+big+'</div><div class="sub">'+sub+'</div></div>';
+}
+
+/* ---- top / low lists ---- */
+function rankList(el,list){
+  document.getElementById(el).innerHTML = list.map(function(r){
+    return '<button type="button" class="rankrow" data-en="'+esc(r.en)+'">'+
+      '<span class="rankno">'+r.rank+'</span>'+
+      '<span class="nm"><b>'+esc(r.en)+'</b><span>'+esc(r.div)+' Country · PM2.5 '+r.pm25+' µg/m³ · '+fmt(r.areaKm2)+' km²</span></span>'+
+      '<span class="aqipill" style="background:'+cat(r.aqi).hex+'">'+r.aqi+'</span></button>';
+  }).join("");
+}
+rankList("worst", byDesc.slice(0,5));
+rankList("best", byDesc.slice(-5).reverse());
+
+/* ---- legend ---- */
+document.getElementById("legend").innerHTML = CATS.map(function(c,i){
+  var lo = i===0?0:CATS[i-1].max+1;
+  var n = rows.filter(function(r){return r.aqi>=lo && r.aqi<=c.max;}).length;
+  return '<div class="leg" style="background:'+c.hex+'"><b>'+c.short+'</b><span>AQI '+c.range+'</span><br><span class="cnt">'+n+' capitals</span></div>';
+}).join("");
+
+/* ---- controls ---- */
+var divSel = document.getElementById("divSel");
+divSel.innerHTML = '<option value="">All regions</option>' + DIVISIONS.map(function(d){
+  return '<option value="'+d+'">'+d+' Country</option>';
+}).join("");
+
+var activeCat = -1;
+var chipsEl = document.getElementById("chips");
+function renderChips(){
+  var html = '<button type="button" class="chip" data-cat="-1" aria-pressed="'+(activeCat===-1)+'">All categories</button>';
+  CATS.forEach(function(c,i){
+    var lo=i===0?0:CATS[i-1].max+1;
+    var n=rows.filter(function(r){return r.aqi>=lo&&r.aqi<=c.max;}).length;
+    if(n===0) return;
+    html += '<button type="button" class="chip" data-cat="'+i+'" aria-pressed="'+(activeCat===i)+'">'+
+      '<span class="dot" style="background:'+c.hex+'"></span>'+c.short+' ('+n+')</button>';
+  });
+  chipsEl.innerHTML = html;
+}
+renderChips();
+chipsEl.addEventListener("click",function(e){
+  var b=e.target.closest(".chip"); if(!b) return;
+  activeCat = +b.dataset.cat; renderChips(); render();
+});
+document.getElementById("q").addEventListener("input",render);
+divSel.addEventListener("change",render);
+document.getElementById("sortSel").addEventListener("change",render);
+
+/* ---- grid ---- */
+var currentList = rows.slice();
+function render(){
+  var q = document.getElementById("q").value.trim().toLowerCase();
+  var div = divSel.value, sort = document.getElementById("sortSel").value;
+  var list = rows.filter(function(r){
+    if(div && r.div!==div) return false;
+    if(activeCat>=0){
+      var lo=activeCat===0?0:CATS[activeCat-1].max+1;
+      if(r.aqi<lo || r.aqi>CATS[activeCat].max) return false;
+    }
+    if(q && r.en.toLowerCase().indexOf(q)<0 && r.bn.indexOf(q)<0) return false;
+    return true;
+  });
+  list.sort(function(a,b){
+    if(sort==="asc") return a.aqi-b.aqi;
+    if(sort==="name") return a.en.localeCompare(b.en);
+    if(sort==="areaDesc") return b.areaKm2-a.areaKm2;
+    if(sort==="areaAsc") return a.areaKm2-b.areaKm2;
+    return b.aqi-a.aqi;
+  });
+  currentList = list;
+  document.getElementById("count").textContent = "Showing "+list.length+" of 8 capitals";
+  var grid = document.getElementById("grid");
+  if(!list.length){
+    grid.innerHTML = '<div class="empty">No capital matches. Try another name or change the filters.</div>';
+    return;
+  }
+  grid.innerHTML = list.map(function(r){
+    var c = cat(r.aqi);
+    var pct = Math.min(100, Math.round(r.aqi/300*100));
+    return '<button type="button" class="card" data-en="'+esc(r.en)+'">'+
+      '<div class="top"><div><h3>'+esc(r.en)+'</h3><div class="en">'+esc(r.div)+' Country</div></div>'+
+      '<div class="rk">Rank '+r.rank+'/8</div></div>'+
+      '<div class="aqibig"><span class="v" style="color:'+c.hex+'">'+r.aqi+'</span><span class="cat">'+c.name+'</span></div>'+
+      '<div class="bar"><i style="width:'+pct+'%;background:'+c.hex+'"></i></div>'+
+      '<div class="meta">'+
+        '<span>PM2.5 <b>'+r.pm25+'</b> µg/m³</span><span>PM10 <b>'+r.pm10+'</b> µg/m³</span>'+
+        '<span>Area <b>'+fmt(r.areaKm2)+'</b> km²</span><span><b>'+fmt(r.areaSqMi)+'</b> sq mi</span>'+
+        '<span class="wide">Location point <b>'+r.lat+', '+r.lon+'</b></span>'+
+      '</div>'+
+    '</button>';
+  }).join("");
+}
+render();
+
+/* ---- country averages ---- */
+var divAvg = DIVISIONS.map(function(d){
+  var rs = rows.filter(function(r){return r.div===d;});
+  var a = Math.round(rs.reduce(function(s,r){return s+r.aqi;},0)/rs.length);
+  var w = rs.slice().sort(function(x,y){return y.aqi-x.aqi;})[0];
+  return {div:d,avg:a,n:rs.length,worst:w};
+}).sort(function(a,b){return b.avg-a.avg;});
+document.getElementById("divBars").innerHTML = divAvg.map(function(d){
+  var c=cat(d.avg);
+  return '<div class="divrow"><div><b>'+d.div+'</b><small>'+d.n+' capitals · worst: '+esc(d.worst.en)+' '+d.worst.aqi+'</small></div>'+
+    '<div class="bar"><i style="width:'+Math.min(100,Math.round(d.avg/300*100))+'%;background:'+c.hex+'"></i></div>'+
+    '<div class="val" style="color:'+c.hex+'">'+d.avg+'</div></div>';
+}).join("");
+
+/* ---- guide table ---- */
+document.getElementById("guide").innerHTML = CATS.map(function(c){
+  return '<tr><td><span class="swatch" style="background:'+c.hex+'"></span><b>'+c.name+'</b></td>'+
+    '<td>'+c.range+'</td><td>'+c.advice+'</td></tr>';
+}).join("");
+
+/* ---- detail dialog ---- */
+var dlg = document.getElementById("dlg");
+function openDetail(en){
+  var r = rows.filter(function(x){return x.en===en;})[0]; if(!r) return;
+  var c = cat(r.aqi);
+  document.getElementById("dlgIn").innerHTML =
+    '<button type="button" class="dlg-close" id="dlgClose" aria-label="Close">✕</button>'+
+    '<h3 id="dlgTitle">'+esc(r.en)+' Capital</h3>'+
+    '<div style="color:var(--muted)">'+esc(r.div)+' Country · Rank '+r.rank+'/8 (worst first)</div>'+
+    '<div class="aqibig"><span class="v" style="color:'+c.hex+'">'+r.aqi+'</span><span class="cat">'+c.name+'</span></div>'+
+    '<div class="bar"><i style="width:'+Math.min(100,Math.round(r.aqi/300*100))+'%;background:'+c.hex+'"></i></div>'+
+    '<div class="poll">'+
+      poll("PM2.5 (fine particles)", r.pm25+" µg/m³")+
+      poll("PM10 (coarse particles)", r.pm10+" µg/m³")+
+      poll("CO (carbon monoxide)", r.co+" µg/m³")+
+      poll("NO₂ (nitrogen dioxide)", r.no2+" µg/m³")+
+      poll("O₃ (ozone)", r.o3+" µg/m³")+
+      '<div><div class="lab">Capital area</div><div class="val">'+fmt(r.areaKm2)+' km² <small>('+fmt(r.areaSqMi)+' sq mi)</small></div></div>'+
+      '<div><div class="lab">Location point (capital town)</div><div class="val" style="font-size:1.05rem">'+r.lat+', '+r.lon+
+        '<br><a class="maplink" href="https://www.google.com/maps?q='+r.lat+','+r.lon+'" target="_blank" rel="noopener">Open in Google Maps</a></div></div>'+
+    '</div>'+
+    '<div class="advice"><b>Guidance:</b> '+c.advice+'</div>'+
+    '<p style="color:var(--muted);font-size:.9rem;margin-bottom:0">Data as of: '+esc(AS_OF)+' · Source: Open-Meteo (CAMS model)</p>';
+  document.getElementById("dlgClose").addEventListener("click",function(){dlg.close();});
+  if(typeof dlg.showModal==="function") dlg.showModal(); else dlg.setAttribute("open","");
+}
+function poll(lab,val){
+  return '<div><div class="lab">'+lab+'</div><div class="val">'+val+'</div></div>';
+}
+document.addEventListener("click",function(e){
+  var t = e.target.closest("[data-en]");
+  if(t) openDetail(t.dataset.en);
+});
+dlg.addEventListener("click",function(e){ if(e.target===dlg) dlg.close(); });
+
+/* ---- CSV export ---- */
+function csvCell(v){
+  var s = String(v==null?"":v);
+  return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+}
+function buildCsv(list){
+  var head = ["Rank","Capital","Capital_BN","Country","Location_Point","Latitude","Longitude",
+    "Area_km2","Area_sq_mi","US_AQI","Category","PM2_5_ug_m3","PM10_ug_m3","CO_ug_m3","NO2_ug_m3","O3_ug_m3","As_Of","Source"];
+  var lines = [head.join(",")];
+  list.forEach(function(r){
+    lines.push([r.rank,r.en,r.bn,r.div,r.lat+", "+r.lon,r.lat,r.lon,r.areaKm2,r.areaSqMi,r.aqi,cat(r.aqi).name,
+      r.pm25,r.pm10,r.co,r.no2,r.o3,AS_OF,"Open-Meteo CAMS model"].map(csvCell).join(","));
+  });
+  return "\ufeff"+lines.join("\n")+"\n";
+}
+function download(filename, content, type){
+  var blob = new Blob([content],{type:type});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+}
+document.getElementById("dlAllBtn").addEventListener("click",function(){
+  download("world-capital-aqi.csv", buildCsv(byDesc), "text/csv;charset=utf-8");
+});
+document.getElementById("dlFilteredBtn").addEventListener("click",function(){
+  download("world-capital-aqi-filtered.csv", buildCsv(currentList), "text/csv;charset=utf-8");
+});
+document.getElementById("dlHtmlBtn").addEventListener("click",function(){
+  download("index.html", "<!doctype html>\n"+document.documentElement.outerHTML, "text/html;charset=utf-8");
+});
+
+} /* end init */
+/* Live update: fetch current AQI on every page load / refresh, UI unchanged */
+(function(){
+  var jobs=[];
+  for(var i=0;i<DATA.length;i+=100){
+    (function(slice,off){
+      var url='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+slice.map(function(d){return d[3]}).join(',')
+        +'&longitude='+slice.map(function(d){return d[4]}).join(',')
+        +'&current=us_aqi,pm2_5,pm10,carbon_monoxide,nitrogen_dioxide,ozone&timezone=Asia%2FDhaka';
+      jobs.push(fetch(url).then(function(r){return r.json()}).then(function(data){
+        if(!Array.isArray(data))data=[data];
+        data.forEach(function(item,j){
+          var c=item&&item.current; if(!c||!DATA[off+j])return;
+          if(c.us_aqi!=null)DATA[off+j][5]=Math.round(c.us_aqi);
+          if(c.pm2_5!=null)DATA[off+j][6]=c.pm2_5;
+          if(c.pm10!=null)DATA[off+j][7]=c.pm10;
+          if(c.carbon_monoxide!=null)DATA[off+j][8]=c.carbon_monoxide;
+          if(c.nitrogen_dioxide!=null)DATA[off+j][9]=c.nitrogen_dioxide;
+          if(c.ozone!=null)DATA[off+j][10]=c.ozone;
+          if(c.time)AS_OF=c.time.replace('T',' ')+' (Asia/Dhaka, live)';
+        });
+      }).catch(function(){}));
+    })(DATA.slice(i,i+100),i);
+  }
+  Promise.all(jobs).then(function(){init()});
+})();
+</script>
+</body>
+</html>
