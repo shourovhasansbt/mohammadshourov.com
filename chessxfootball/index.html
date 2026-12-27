@@ -1470,5 +1470,24 @@
 
       })();
     </script>
+
+    <div id="pageStats" style="text-align:center;padding:14px;font-size:14px;opacity:.75"></div>
+    <script>
+      (function(){
+        var API='https://mohammadshourovcom.vercel.app/api/chessxfootball-stats';
+        function show(d){
+          if(d&&d.ok)document.getElementById('pageStats').textContent=
+            '👁 Visits: '+d.visits+'   ⬇ Photo downloads: '+d.downloads;
+        }
+        function ping(event){
+          fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({event:event}),keepalive:true})
+            .then(function(r){return r.json()}).then(show).catch(function(){});
+        }
+        ping('visit');
+        var btn=document.getElementById('downloadBtn');
+        if(btn)btn.addEventListener('click',function(){ping('download')});
+      })();
+    </script>
   </body>
 </html>
