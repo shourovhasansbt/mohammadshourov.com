@@ -119,6 +119,11 @@
       .card-zone { width: min(92vw, 400px); margin-top: 10px; position: relative; }
       .card-wrap {
         --accent: #69db7c;
+        --card-1: #5cc653; --card-2: #35a44b; --card-3: #177a37; --card-4: #0d5c2a;
+        --shade-rgb: 4, 38, 20; --shade2-rgb: 3, 30, 16; --pill-rgb: 3, 26, 15;
+        --shadow-rgb: 0, 60, 25; --card-label: #06281a; --card-footer: #a7f3b8;
+        --card-border: rgba(190, 255, 205, 0.35);
+        --bottom-1: #1e1e1e; --bottom-2: #0d0d0d;
         filter: drop-shadow(0 26px 42px rgba(0, 0, 0, 0.55));
         transition: opacity 0.25s ease, transform 0.25s ease;
       }
@@ -134,11 +139,11 @@
         border-radius: 26px 26px 0 0;
         overflow: hidden;
         min-height: 404px;
-        border: 1px solid rgba(190, 255, 205, 0.35);
+        border: 1px solid var(--card-border);
         border-bottom: none;
         background:
           radial-gradient(340px 260px at 50% 30%, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0) 65%),
-          linear-gradient(180deg, #5cc653 0%, #35a44b 42%, #177a37 78%, #0d5c2a 100%);
+          linear-gradient(180deg, var(--card-1) 0%, var(--card-2) 42%, var(--card-3) 78%, var(--card-4) 100%);
       }
       .card-top::before {
         content: "";
@@ -146,9 +151,9 @@
         inset: 0;
         z-index: 2;
         background:
-          linear-gradient(180deg, rgba(4, 38, 20, 0.42), rgba(4, 38, 20, 0) 30%),
-          linear-gradient(90deg, rgba(4, 38, 20, 0.34), rgba(4, 38, 20, 0) 42%),
-          linear-gradient(0deg, rgba(3, 30, 16, 0.88), rgba(3, 30, 16, 0.45) 26%, rgba(3, 30, 16, 0) 52%),
+          linear-gradient(180deg, rgba(var(--shade-rgb), 0.42), rgba(var(--shade-rgb), 0) 30%),
+          linear-gradient(90deg, rgba(var(--shade-rgb), 0.34), rgba(var(--shade-rgb), 0) 42%),
+          linear-gradient(0deg, rgba(var(--shade2-rgb), 0.88), rgba(var(--shade2-rgb), 0.45) 26%, rgba(var(--shade2-rgb), 0) 52%),
           repeating-linear-gradient(115deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 74px);
         pointer-events: none;
       }
@@ -184,14 +189,14 @@
         font-size: 76px;
         line-height: 0.92;
         color: #ffffff;
-        text-shadow: 0 3px 14px rgba(0, 60, 25, 0.45);
+        text-shadow: 0 3px 14px rgba(var(--shadow-rgb), 0.45);
       }
       .overall-label {
         font-family: "Barlow Condensed", sans-serif;
         font-weight: 700;
         font-size: 17px;
         letter-spacing: 0.14em;
-        color: #06281a;
+        color: var(--card-label);
         margin-top: 2px;
       }
       .title-box {
@@ -205,7 +210,7 @@
         line-height: 1;
         letter-spacing: 0.06em;
         color: var(--accent);
-        background: rgba(3, 26, 15, 0.62);
+        background: rgba(var(--pill-rgb), 0.62);
         border: 1px solid rgba(255, 255, 255, 0.28);
         border-radius: 999px;
         padding: 5px 13px 3px;
@@ -279,7 +284,7 @@
         color: rgba(255, 255, 255, 0.92);
         text-transform: uppercase;
         line-height: 1.05;
-        text-shadow: 0 2px 8px rgba(0, 60, 25, 0.5);
+        text-shadow: 0 2px 8px rgba(var(--shadow-rgb), 0.5);
       }
       .name-last {
         font-family: "Barlow Condensed", sans-serif;
@@ -288,7 +293,7 @@
         line-height: 0.98;
         color: #ffffff;
         text-transform: uppercase;
-        text-shadow: 0 3px 12px rgba(0, 60, 25, 0.55);
+        text-shadow: 0 3px 12px rgba(var(--shadow-rgb), 0.55);
         white-space: nowrap;
       }
       .name-username {
@@ -300,7 +305,7 @@
         font-size: 20px;
         letter-spacing: 0.06em;
         color: var(--accent);
-        background: rgba(3, 26, 15, 0.66);
+        background: rgba(var(--pill-rgb), 0.66);
         border: 1px solid rgba(255, 255, 255, 0.28);
         border-radius: 999px;
         line-height: 1.25;
@@ -314,7 +319,7 @@
 
       .card-bottom {
         position: relative;
-        background: linear-gradient(180deg, #1e1e1e, #0d0d0d);
+        background: linear-gradient(180deg, var(--bottom-1), var(--bottom-2));
         clip-path: polygon(0 0, 100% 0, 100% calc(100% - 46px), 50% 100%, 0 calc(100% - 46px));
         padding: 18px 22px 104px;
       }
@@ -331,7 +336,7 @@
         font-weight: 600;
         font-size: 17px;
         letter-spacing: 0.08em;
-        color: #a7f3b8;
+        color: var(--card-footer);
         text-decoration: none;
       }
       .card-footer a .pawn { color: var(--accent); }
@@ -365,6 +370,18 @@
         color: #ffffff;
       }
       .stat-value svg { width: 21px; height: 21px; stroke: var(--accent); fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+      /* ---------- theme selector ---------- */
+      .theme-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; max-width: 440px; }
+      .theme-btn {
+        display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+        padding: 7px 13px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700;
+        color: #eaffef; background: rgba(255, 255, 255, 0.07);
+        border: 1.5px solid rgba(255, 255, 255, 0.22); transition: border-color 0.15s, background 0.15s;
+      }
+      .theme-btn:hover { background: rgba(255, 255, 255, 0.14); }
+      .theme-btn.active { border-color: #ffffff; background: rgba(255, 255, 255, 0.18); }
+      .theme-btn .dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.5); }
 
       /* skeleton while first load */
       .skeleton {
@@ -609,6 +626,14 @@
 
       <p class="status" id="status" aria-live="polite"></p>
 
+      <div class="theme-row" id="themeRow" role="group" aria-label="Card design">
+        <button type="button" class="theme-btn active" data-theme="green"><span class="dot" style="background:linear-gradient(135deg,#5cc653,#0d5c2a)"></span>Classic Green</button>
+        <button type="button" class="theme-btn" data-theme="gold"><span class="dot" style="background:linear-gradient(135deg,#ffd75e,#171204)"></span>Gold Legend</button>
+        <button type="button" class="theme-btn" data-theme="blue"><span class="dot" style="background:linear-gradient(135deg,#3b82f6,#172554)"></span>Royal Blue</button>
+        <button type="button" class="theme-btn" data-theme="crimson"><span class="dot" style="background:linear-gradient(135deg,#ef4444,#450a0a)"></span>Crimson Red</button>
+        <button type="button" class="theme-btn" data-theme="purple"><span class="dot" style="background:linear-gradient(135deg,#c084fc,#3b0764)"></span>Purple Neon</button>
+      </div>
+
       <div class="card-zone">
         <div class="skeleton" id="skeleton">
           <div class="knight">♞</div>
@@ -779,6 +804,40 @@
           if (overall >= 70) return "#69db7c";
           return "#4cc9c0";
         }
+
+        /* card designs: green keeps the tier accent, others use their own */
+        var THEMES = {
+          green:   { stops: ["#5cc653","#35a44b","#177a37","#0d5c2a"], shade: "4,38,20", shade2: "3,30,16", pill: "3,26,15", shadow: "0,60,25", label: "#06281a", footer: "#a7f3b8", border: "rgba(190,255,205,0.35)", bottom: ["#1e1e1e","#0d0d0d"], accent: null },
+          gold:    { stops: ["#8a6d1f","#5c470e","#2e2405","#171204"], shade: "20,14,0", shade2: "16,11,0", pill: "24,18,0", shadow: "60,45,0", label: "#ffe9a8", footer: "#f5d67b", border: "rgba(255,215,94,0.5)", bottom: ["#262006","#121002"], accent: "#ffd75e" },
+          blue:    { stops: ["#3b82f6","#1d4ed8","#1e3a8a","#172554"], shade: "2,16,48", shade2: "2,12,40", pill: "3,18,48", shadow: "0,30,80", label: "#dbeafe", footer: "#bfdbfe", border: "rgba(147,197,253,0.5)", bottom: ["#0f1e3d","#081226"], accent: "#93c5fd" },
+          crimson: { stops: ["#ef4444","#b91c1c","#7f1d1d","#450a0a"], shade: "40,2,2", shade2: "34,2,2", pill: "42,4,4", shadow: "80,0,0", label: "#fee2e2", footer: "#fecaca", border: "rgba(252,165,165,0.5)", bottom: ["#2b0a0a","#160404"], accent: "#fca5a5" },
+          purple:  { stops: ["#c084fc","#9333ea","#6b21a8","#3b0764"], shade: "30,4,54", shade2: "24,3,44", pill: "32,6,56", shadow: "60,0,100", label: "#f3e8ff", footer: "#e9d5ff", border: "rgba(216,180,254,0.55)", bottom: ["#240a3d","#12041f"], accent: "#e9d5ff" }
+        };
+        var currentTheme = "green";
+        function currentAccent(overall) {
+          return THEMES[currentTheme].accent || accentFor(overall);
+        }
+        function applyTheme(name) {
+          if (!THEMES[name]) return;
+          currentTheme = name;
+          var t = THEMES[name], st = els.cardWrap.style;
+          st.setProperty("--card-1", t.stops[0]); st.setProperty("--card-2", t.stops[1]);
+          st.setProperty("--card-3", t.stops[2]); st.setProperty("--card-4", t.stops[3]);
+          st.setProperty("--shade-rgb", t.shade); st.setProperty("--shade2-rgb", t.shade2);
+          st.setProperty("--pill-rgb", t.pill); st.setProperty("--shadow-rgb", t.shadow);
+          st.setProperty("--card-label", t.label); st.setProperty("--card-footer", t.footer);
+          st.setProperty("--card-border", t.border);
+          st.setProperty("--bottom-1", t.bottom[0]); st.setProperty("--bottom-2", t.bottom[1]);
+          var overall = lastCard ? lastCard.overall : 70;
+          st.setProperty("--accent", currentAccent(overall));
+          if (lastCard) lastCard.accent = currentAccent(lastCard.overall);
+          document.querySelectorAll(".theme-btn").forEach(function (b) {
+            b.classList.toggle("active", b.getAttribute("data-theme") === name);
+          });
+        }
+        document.querySelectorAll(".theme-btn").forEach(function (b) {
+          b.addEventListener("click", function () { applyTheme(b.getAttribute("data-theme")); });
+        });
 
         function verdictFor(overall, games) {
           if (games === 0) return "Hasn't played a single game yet! This card is pure imagination 😄";
@@ -980,7 +1039,7 @@
               '<span data-cat="' + c.key + '">–</span></div></div>';
           }).join("");
 
-          els.cardWrap.style.setProperty("--accent", accentFor(card.overall));
+          els.cardWrap.style.setProperty("--accent", currentAccent(card.overall));
           els.skeleton.classList.add("hidden");
           els.cardWrap.classList.remove("hidden", "loading");
           els.cardWrap.classList.remove("pop");
@@ -1015,7 +1074,7 @@
           lastCard = {
             username: profile.username, overall: card.overall, cats: card.cats,
             title: title, first: first, last: last, flag: flagEmoji(profile),
-            accent: accentFor(card.overall), displayName: displayName, realText: ""
+            accent: currentAccent(card.overall), displayName: displayName, realText: ""
           };
 
           els.profileLink.href = profile.url || ("https://www.chess.com/member/" + profile.username);
@@ -1163,15 +1222,16 @@
           canvas.width = W; canvas.height = H;
           var ctx = canvas.getContext("2d");
           var d = lastCard;
+          var th = THEMES[currentTheme];
           var COND = '"Barlow Condensed", sans-serif';
 
-          /* green top */
+          /* themed top */
           ctx.save();
           roundRectPath(ctx, 0, 0, W, TOP, 52);
           ctx.clip();
           var g = ctx.createLinearGradient(0, 0, 0, TOP);
-          g.addColorStop(0, "#5cc653"); g.addColorStop(0.42, "#35a44b");
-          g.addColorStop(0.78, "#177a37"); g.addColorStop(1, "#0d5c2a");
+          g.addColorStop(0, th.stops[0]); g.addColorStop(0.42, th.stops[1]);
+          g.addColorStop(0.78, th.stops[2]); g.addColorStop(1, th.stops[3]);
           ctx.fillStyle = g;
           ctx.fillRect(0, 0, W, TOP);
           var glow = ctx.createRadialGradient(W / 2, TOP * 0.3, 10, W / 2, TOP * 0.3, 520);
@@ -1209,19 +1269,19 @@
             ctx.fillText("♞", W / 2, 382);
           }
           var shadeTop = ctx.createLinearGradient(0, 0, 0, TOP * 0.3);
-          shadeTop.addColorStop(0, "rgba(4,38,20,0.42)");
-          shadeTop.addColorStop(1, "rgba(4,38,20,0)");
+          shadeTop.addColorStop(0, "rgba(" + th.shade + ",0.42)");
+          shadeTop.addColorStop(1, "rgba(" + th.shade + ",0)");
           ctx.fillStyle = shadeTop;
           ctx.fillRect(0, 0, W, TOP * 0.3);
           var shadeLeft = ctx.createLinearGradient(0, 0, W * 0.42, 0);
-          shadeLeft.addColorStop(0, "rgba(4,38,20,0.34)");
-          shadeLeft.addColorStop(1, "rgba(4,38,20,0)");
+          shadeLeft.addColorStop(0, "rgba(" + th.shade + ",0.34)");
+          shadeLeft.addColorStop(1, "rgba(" + th.shade + ",0)");
           ctx.fillStyle = shadeLeft;
           ctx.fillRect(0, 0, W * 0.42, TOP);
           var shadeBottom = ctx.createLinearGradient(0, TOP, 0, TOP * 0.48);
-          shadeBottom.addColorStop(0, "rgba(3,30,16,0.88)");
-          shadeBottom.addColorStop(0.5, "rgba(3,30,16,0.45)");
-          shadeBottom.addColorStop(1, "rgba(3,30,16,0)");
+          shadeBottom.addColorStop(0, "rgba(" + th.shade2 + ",0.88)");
+          shadeBottom.addColorStop(0.5, "rgba(" + th.shade2 + ",0.45)");
+          shadeBottom.addColorStop(1, "rgba(" + th.shade2 + ",0)");
           ctx.fillStyle = shadeBottom;
           ctx.fillRect(0, TOP * 0.48, W, TOP * 0.52);
           ctx.strokeStyle = "rgba(255,255,255,0.22)";
@@ -1232,19 +1292,19 @@
 
           /* overall + title */
           ctx.textAlign = "left"; ctx.textBaseline = "top";
-          ctx.shadowColor = "rgba(0,60,25,0.45)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6;
+          ctx.shadowColor = "rgba(" + th.shadow + ",0.45)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6;
           ctx.fillStyle = "#ffffff";
           ctx.font = "800 152px " + COND;
           ctx.fillText(String(d.overall), 44, 26);
           ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-          ctx.fillStyle = "#06281a";
+          ctx.fillStyle = th.label;
           ctx.font = "700 34px " + COND;
           try { ctx.letterSpacing = "5px"; } catch (e) { /* older canvas */ }
           ctx.fillText("OVERALL", 46, 172);
           try { ctx.letterSpacing = "0px"; } catch (e) { /* ignore */ }
           ctx.font = "800 60px " + COND;
           var titleW = ctx.measureText(d.title).width + 52;
-          ctx.fillStyle = "rgba(3,26,15,0.62)";
+          ctx.fillStyle = "rgba(" + th.pill + ",0.62)";
           roundRectAll(ctx, 44, 264, titleW, 64, 32);
           ctx.fill();
           ctx.strokeStyle = "rgba(255,255,255,0.28)";
@@ -1272,7 +1332,7 @@
 
           /* name + username + flag */
           ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-          ctx.shadowColor = "rgba(0,60,25,0.55)"; ctx.shadowBlur = 20; ctx.shadowOffsetY = 5;
+          ctx.shadowColor = "rgba(" + th.shadow + ",0.55)"; ctx.shadowBlur = 20; ctx.shadowOffsetY = 5;
           var lastText = d.last.toUpperCase();
           var nameSize = 104;
           ctx.font = "800 " + nameSize + "px " + COND;
@@ -1298,7 +1358,7 @@
           ctx.font = "700 40px " + COND;
           try { ctx.letterSpacing = "2px"; } catch (e) { /* ignore */ }
           var userW = Math.min(ctx.measureText(userText).width + 48, W - 220);
-          ctx.fillStyle = "rgba(3,26,15,0.66)";
+          ctx.fillStyle = "rgba(" + th.pill + ",0.66)";
           roundRectAll(ctx, 44, TOP - 84, userW, 54, 27);
           ctx.fill();
           ctx.strokeStyle = "rgba(255,255,255,0.28)";
@@ -1322,7 +1382,7 @@
           ctx.lineTo(0, H - 92);
           ctx.closePath();
           var bg = ctx.createLinearGradient(0, TOP, 0, H);
-          bg.addColorStop(0, "#1b1b1b"); bg.addColorStop(1, "#101010");
+          bg.addColorStop(0, th.bottom[0]); bg.addColorStop(1, th.bottom[1]);
           ctx.fillStyle = bg;
           ctx.fill();
 
@@ -1356,7 +1416,7 @@
           ctx.textBaseline = "alphabetic";
           ctx.font = "600 34px " + COND;
           try { ctx.letterSpacing = "3px"; } catch (e) { /* ignore */ }
-          ctx.fillStyle = "#a7f3b8";
+          ctx.fillStyle = th.footer;
           ctx.fillText("♞ mohammadshourov.com/chessxfootball", W / 2, H - 66);
           try { ctx.letterSpacing = "0px"; } catch (e) { /* ignore */ }
 
