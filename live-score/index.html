@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Score Overlay — Sports With Shourov</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+  html,body{width:1920px;height:1080px;overflow:hidden;background:transparent}
+  body.bg{background:linear-gradient(135deg,#0b2a1e,#123d2a 55%,#0a1f33)}
+  .bug{position:absolute;left:50%;transform:translateX(-50%);bottom:44px;width:1760px;
+    background:linear-gradient(90deg,rgba(6,24,17,.96),rgba(10,44,30,.96) 55%,rgba(8,30,52,.96));
+    border:2px solid rgba(255,196,0,.85);border-radius:18px;color:#fff;
+    box-shadow:0 14px 44px rgba(0,0,0,.55);overflow:hidden}
+  .top{display:flex;justify-content:space-between;align-items:center;
+    background:rgba(255,196,0,.14);padding:10px 28px;border-bottom:1px solid rgba(255,255,255,.16)}
+  .title{font-size:30px;font-weight:700;letter-spacing:.4px}
+  .brand{font-size:26px;font-weight:800;color:#ffc400;letter-spacing:1px}
+  .live{color:#ff3b30;font-weight:900}
+  .main{display:flex;align-items:center;gap:34px;padding:18px 28px 8px}
+  .team{font-size:44px;font-weight:800;white-space:nowrap}
+  .score{font-size:84px;font-weight:900;line-height:1;color:#ffc400;white-space:nowrap}
+  .overs{font-size:40px;font-weight:700;white-space:nowrap}
+  .rates{font-size:30px;color:#cfe8d8;white-space:nowrap;line-height:1.35}
+  .players{margin-left:auto;display:flex;gap:44px;font-size:32px;line-height:1.45;white-space:nowrap}
+  .players b{color:#fff}.players span{color:#cfe8d8}
+  .star{color:#ffc400;font-weight:900}
+  .bottom{display:flex;justify-content:space-between;align-items:center;gap:30px;padding:8px 28px 18px}
+  .status{font-size:34px;font-weight:700;color:#ffe082}
+  .over{display:flex;gap:10px;align-items:center;font-size:26px;color:#cfe8d8}
+  .ball{min-width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:26px;padding:0 6px}
+  .ball.four{background:#1565c0}.ball.six{background:#6a1b9a}.ball.wkt{background:#c62828}
+  .flash{animation:flash .8s ease}
+  @keyframes flash{0%{filter:brightness(1.9)}100%{filter:brightness(1)}}
+</style>
+</head>
+<body>
+<div class="bug" id="bug">
+  <div class="top">
+    <div class="title"><span class="live">● LIVE</span> &nbsp;<span id="title">Live Cricket</span></div>
+    <div class="brand">SPORTS WITH SHOUROV</div>
+  </div>
+  <div class="main">
+    <div class="team" id="team">TMA</div>
+    <div class="score" id="score">0/0</div>
+    <div class="overs" id="overs">(0.0 ov)</div>
+    <div class="rates" id="rates">CRR 0.00</div>
+    <div class="players">
+      <div id="batsmen"></div>
+      <div id="bowler"></div>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="status" id="status"></div>
+    <div class="over"><span>This over:</span><span id="thisOver" style="display:flex;gap:10px"></span></div>
+  </div>
+</div>
+<script>
+const API='https://mohammadshourovcom.vercel.app/api/live-score';
+if(new URLSearchParams(location.search).get('bg')==='1')document.body.classList.add('bg');
+let prev=null,lastLine='',queue=[],speaking=false,voices=[];
+function loadVoices(){voices=speechSynthesis.getVoices()||[]}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function pickVoice(lang){
+  const pref=lang==='bn'?['bn','hi','en']:['en'];
+  for(const p of pref){
+    const c=voices.filter(v=>(v.lang||'').toLowerCase().startsWith(p));
+    if(c.length){
+      const f=c.find(v=>/female|zira|aria|jenny|samantha|google.*(bn|বাংলা)|kalpana|heera/i.test(v.name));
+      return f||c[0];
+    }
+  }
+  return null;
+}
+function speak(line,lang){
+  if(!line||line===lastLine||!('speechSynthesis' in window))return;
+  lastLine=line;queue.push({line,lang});pump();
+}
+function pump(){
+  if(speaking||!queue.length)return;
+  const {line,lang}=queue.shift();
+  const u=new SpeechSynthesisUtterance(line);
+  u.lang=lang==='bn'?'bn-BD':'en-US';
+  const v=pickVoice(lang);if(v)u.voice=v;
+  u.rate=1.0;u.pitch=1.1;u.volume=0.9;
+  speaking=true;
+  u.onend=u.onerror=()=>{speaking=false;pump()};
+  speechSynthesis.speak(u);
+}
+function teamShort(s){return s.batting==='B'?s.teamBShort:s.teamAShort}
+function ballsTotal(s){return s.overs*6+s.balls}
+function commentary(p,s){
+  const bn=s.voiceLang!=='en';
+  const t=teamShort(s),score=s.score+'/'+s.wickets,ov=s.overs+'.'+s.balls;
+  const striker=s.striker===2?s.bat2:s.bat1;
+  if(p.wickets<s.wickets)
+    return bn?`উইকেট! ${t} এখন ${score}, ওভার ${ov}।`:`Wicket! ${t} are now ${score} in ${ov} overs.`;
+  const last=s.thisOver[s.thisOver.length-1];
+  if(last==='6')return bn?`ছক্কা! ${striker.name} মারলেন ছয়। ${t} ${score}।`:`Six! ${striker.name} hits it big. ${t} ${score}.`;
+  if(last==='4')return bn?`চার! দারুণ শট ${striker.name}-এর। ${t} ${score}।`:`Four! Lovely shot from ${striker.name}. ${t} ${score}.`;
+  for(const b of [s.bat1,s.bat2]){
+    const pb=b===s.bat1?p.bat1:p.bat2;
+    if(pb.runs<50&&b.runs>=50)return bn?`অর্ধশতক পূর্ণ করলেন ${b.name}!`:`Fifty for ${b.name}!`;
+    if(pb.runs<100&&b.runs>=100)return bn?`শতক পূর্ণ করলেন ${b.name}! অসাধারণ ইনিংস।`:`Century for ${b.name}! What an innings.`;
+  }
+  if(p.overs<s.overs&&s.balls===0)
+    return bn?`ওভার শেষ। ${s.overs} ওভারে ${t} ${score}।`:`End of the over. ${t} ${score} after ${s.overs} overs.`;
+  if(s.target>0&&s.score<s.target&&(p.score!==s.score||p.balls!==s.balls||p.overs!==s.overs)){
+    const need=s.target-s.score;
+    const ballsLeft=s.maxOvers>0?s.maxOvers*6-ballsTotal(s):0;
+    if(ballsLeft>0&&(need<=30||ballsLeft<=30))
+      return bn?`${t}-এর দরকার ${need} রান, বাকি ${ballsLeft} বল।`:`${t} need ${need} runs from ${ballsLeft} balls.`;
+  }
+  if(s.status&&s.status!==p.status&&/won|win|break|innings|result|জয়|বিরতি/i.test(s.status))
+    return s.status;
+  if(p.score!==s.score&&last!==undefined)
+    return bn?`${t} ${score}, ওভার ${ov}।`:`${t} ${score}, ${ov} overs.`;
+  return '';
+}
+function render(s){
+  document.getElementById('title').textContent=s.title;
+  document.getElementById('team').textContent=teamShort(s);
+  document.getElementById('score').textContent=s.score+'/'+s.wickets;
+  document.getElementById('overs').textContent='('+s.overs+'.'+s.balls+' ov)';
+  const bt=ballsTotal(s),crr=bt?(s.score/(bt/6)):0;
+  let rates='CRR '+crr.toFixed(2);
+  if(s.target>0){
+    rates+='<br>Target '+s.target;
+    const ballsLeft=s.maxOvers>0?s.maxOvers*6-bt:0;
+    if(s.score<s.target&&ballsLeft>0)rates+=' &nbsp; RRR '+((s.target-s.score)/(ballsLeft/6)).toFixed(2);
+  }
+  document.getElementById('rates').innerHTML=rates;
+  const bat=(b,n)=>'<div><b>'+b.name+'</b>'+(s.striker===n?' <span class="star">*</span>':'')+
+    ' <span>'+b.runs+' ('+b.balls+')</span></div>';
+  document.getElementById('batsmen').innerHTML=bat(s.bat1,1)+bat(s.bat2,2);
+  document.getElementById('bowler').innerHTML='<div><b>'+s.bowler.name+'</b></div><div><span>'+
+    s.bowler.overs+'.'+s.bowler.balls+'-'+s.bowler.runs+'-'+s.bowler.wickets+'</span></div>';
+  document.getElementById('status').textContent=s.status||'';
+  document.getElementById('thisOver').innerHTML=s.thisOver.map(x=>{
+    const c=x==='4'?'four':x==='6'?'six':(x==='W'?'wkt':'');
+    return '<span class="ball '+c+'">'+x+'</span>';
+  }).join('');
+}
+async function poll(){
+  try{
+    const r=await fetch(API,{cache:'no-store'});
+    const d=await r.json();
+    if(d.ok&&d.state){
+      const s=d.state;
+      if(prev&&JSON.stringify(prev)!==JSON.stringify(s)){
+        const bug=document.getElementById('bug');
+        bug.classList.remove('flash');void bug.offsetWidth;bug.classList.add('flash');
+        if(s.voiceOn!==false)speak(commentary(prev,s),s.voiceLang||'bn');
+      }
+      render(s);prev=s;
+    }
+  }catch(e){}
+  setTimeout(poll,2000);
+}
+poll();
+</script>
+</body>
+</html>

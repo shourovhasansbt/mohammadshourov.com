@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Score Admin — Sports With Shourov</title>
+<style>
+  *{box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+  body{margin:0;background:#0d1f16;color:#fff;padding:14px;max-width:760px;margin:auto}
+  h1{font-size:24px;color:#ffc400;margin:6px 0 14px}
+  .card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);
+    border-radius:14px;padding:14px;margin-bottom:14px}
+  label{font-size:14px;color:#cfe8d8;display:block;margin:8px 0 4px}
+  input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #355;
+    background:#10281c;color:#fff;font-size:17px}
+  .row{display:flex;gap:10px}.row>div{flex:1}
+  button{border:0;border-radius:12px;padding:16px 10px;font-size:20px;font-weight:800;
+    background:#1b5e20;color:#fff;cursor:pointer;flex:1}
+  button:active{filter:brightness(1.5)}
+  .btns{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+  .four{background:#1565c0}.six{background:#6a1b9a}.wkt{background:#c62828}
+  .extra{background:#455a64}.util{background:#37474f;font-size:16px;padding:13px 8px}
+  .big{font-size:34px;text-align:center;font-weight:900;color:#ffc400;padding:8px}
+  #saved{text-align:center;color:#9ccc65;font-weight:700;min-height:22px}
+  .switch{display:flex;align-items:center;gap:12px;font-size:17px}
+  .switch input{width:26px;height:26px}
+</style>
+</head>
+<body>
+<h1>🏏 Live Score Admin</h1>
+<div class="card">
+  <label>Admin passcode (chess admin passcode)</label>
+  <input type="password" id="passcode" placeholder="Passcode">
+  <div id="saved"></div>
+</div>
+
+<div class="card">
+  <div class="big" id="bigScore">0/0 (0.0)</div>
+  <div class="btns">
+    <button onclick="ball(0)">0</button>
+    <button onclick="ball(1)">+1</button>
+    <button onclick="ball(2)">+2</button>
+    <button onclick="ball(3)">+3</button>
+    <button class="four" onclick="ball(4)">FOUR</button>
+    <button class="six" onclick="ball(6)">SIX</button>
+  </div>
+  <div class="btns">
+    <button class="wkt" onclick="wicket()">WICKET</button>
+    <button class="extra" onclick="extra('wd')">Wide</button>
+    <button class="extra" onclick="extra('nb')">No ball</button>
+  </div>
+  <div class="btns">
+    <button class="util" onclick="endOver()">End over</button>
+    <button class="util" onclick="swapStriker()">Swap striker</button>
+    <button class="util" onclick="undo()">Undo</button>
+    <button class="util" onclick="resetMatch()">Reset match</button>
+  </div>
+</div>
+
+<div class="card">
+  <label>Match title</label><input id="title">
+  <div class="row">
+    <div><label>Team A</label><input id="teamA"></div>
+    <div><label>Short</label><input id="teamAShort" maxlength="8"></div>
+  </div>
+  <div class="row">
+    <div><label>Team B</label><input id="teamB"></div>
+    <div><label>Short</label><input id="teamBShort" maxlength="8"></div>
+  </div>
+  <div class="row">
+    <div><label>Batting team</label>
+      <select id="batting"><option value="A">Team A</option><option value="B">Team B</option></select></div>
+    <div><label>Innings</label><input type="number" id="innings" min="1"></div>
+    <div><label>Max overs</label><input type="number" id="maxOvers" min="0"></div>
+  </div>
+  <div class="row">
+    <div><label>Score</label><input type="number" id="score" min="0"></div>
+    <div><label>Wickets</label><input type="number" id="wickets" min="0" max="10"></div>
+    <div><label>Overs</label><input type="number" id="overs" min="0"></div>
+    <div><label>Balls</label><input type="number" id="balls" min="0" max="5"></div>
+  </div>
+  <div class="row">
+    <div><label>Target (0 = none)</label><input type="number" id="target" min="0"></div>
+  </div>
+  <label>Status line</label><input id="status" placeholder="e.g. BAN need 24 off 18">
+  <label>This over (comma separated)</label><input id="thisOver" placeholder="1,4,W,wd">
+</div>
+
+<div class="card">
+  <div class="row">
+    <div><label>Batsman 1</label><input id="bat1name"></div>
+    <div><label>Runs</label><input type="number" id="bat1runs" min="0"></div>
+    <div><label>Balls</label><input type="number" id="bat1balls" min="0"></div>
+  </div>
+  <div class="row">
+    <div><label>Batsman 2</label><input id="bat2name"></div>
+    <div><label>Runs</label><input type="number" id="bat2runs" min="0"></div>
+    <div><label>Balls</label><input type="number" id="bat2balls" min="0"></div>
+  </div>
+  <label>Striker</label>
+  <select id="striker"><option value="1">Batsman 1</option><option value="2">Batsman 2</option></select>
+  <div class="row">
+    <div><label>Bowler</label><input id="bowlerName"></div>
+    <div><label>Overs</label><input type="number" id="bowlerOvers" min="0"></div>
+    <div><label>Balls</label><input type="number" id="bowlerBalls" min="0" max="5"></div>
+    <div><label>Runs</label><input type="number" id="bowlerRuns" min="0"></div>
+    <div><label>Wkts</label><input type="number" id="bowlerWickets" min="0" max="10"></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="switch"><input type="checkbox" id="voiceOn"><span>Voice commentary ON</span></div>
+  <label>Voice language</label>
+  <select id="voiceLang"><option value="bn">Bangla</option><option value="en">English</option></select>
+  <div class="btns"><button class="util" onclick="testVoice()">🔊 Test voice</button></div>
+</div>
+
+<script>
+const API='https://mohammadshourovcom.vercel.app/api/live-score';
+let state=null,history=[],saveTimer=null;
+const $=id=>document.getElementById(id);
+$('passcode').value=localStorage.getItem('liveScorePasscode')||'';
+$('passcode').addEventListener('change',e=>localStorage.setItem('liveScorePasscode',e.target.value));
+
+const textFields=['title','teamA','teamAShort','teamB','teamBShort','status'];
+const numFields=['innings','maxOvers','score','wickets','overs','balls','target'];
+function fill(){
+  textFields.forEach(f=>$(f).value=state[f]||'');
+  numFields.forEach(f=>$(f).value=state[f]||0);
+  $('batting').value=state.batting;$('striker').value=state.striker;
+  $('bat1name').value=state.bat1.name;$('bat1runs').value=state.bat1.runs;$('bat1balls').value=state.bat1.balls;
+  $('bat2name').value=state.bat2.name;$('bat2runs').value=state.bat2.runs;$('bat2balls').value=state.bat2.balls;
+  $('bowlerName').value=state.bowler.name;$('bowlerOvers').value=state.bowler.overs;
+  $('bowlerBalls').value=state.bowler.balls;$('bowlerRuns').value=state.bowler.runs;
+  $('bowlerWickets').value=state.bowler.wickets;
+  $('thisOver').value=(state.thisOver||[]).join(',');
+  $('voiceOn').checked=state.voiceOn!==false;
+  $('voiceLang').value=state.voiceLang||'bn';
+  $('bigScore').textContent=(state.batting==='B'?state.teamBShort:state.teamAShort)+
+    ' '+state.score+'/'+state.wickets+' ('+state.overs+'.'+state.balls+')';
+}
+function collect(){
+  textFields.forEach(f=>state[f]=$(f).value);
+  numFields.forEach(f=>state[f]=Number($(f).value)||0);
+  state.batting=$('batting').value;state.striker=Number($('striker').value);
+  state.bat1={name:$('bat1name').value,runs:Number($('bat1runs').value)||0,balls:Number($('bat1balls').value)||0};
+  state.bat2={name:$('bat2name').value,runs:Number($('bat2runs').value)||0,balls:Number($('bat2balls').value)||0};
+  state.bowler={name:$('bowlerName').value,overs:Number($('bowlerOvers').value)||0,
+    balls:Number($('bowlerBalls').value)||0,runs:Number($('bowlerRuns').value)||0,
+    wickets:Number($('bowlerWickets').value)||0};
+  state.thisOver=$('thisOver').value.split(',').map(x=>x.trim()).filter(Boolean);
+  state.voiceOn=$('voiceOn').checked;state.voiceLang=$('voiceLang').value;
+}
+function snapshot(){history.push(JSON.stringify(state));if(history.length>50)history.shift()}
+async function save(){
+  collect();fill();
+  $('saved').textContent='Saving…';
+  try{
+    const r=await fetch(API,{method:'POST',
+      headers:{'Content-Type':'application/json','X-Admin-Passcode':$('passcode').value},
+      body:JSON.stringify({state})});
+    const d=await r.json();
+    $('saved').textContent=d.ok?'✓ Saved '+new Date().toLocaleTimeString():'✗ '+(d.error||'Save failed');
+    if(d.ok)state=d.state;
+  }catch(e){$('saved').textContent='✗ Network error'}
+}
+function queueSave(){collect();fill();clearTimeout(saveTimer);saveTimer=setTimeout(save,500)}
+document.querySelectorAll('input,select').forEach(el=>{
+  if(el.id!=='passcode')el.addEventListener('input',queueSave);
+});
+function strikerBat(){return state.striker===2?state.bat2:state.bat1}
+function legalBall(){
+  state.balls++;state.bowler.balls++;
+  if(state.bowler.balls>=6){state.bowler.overs++;state.bowler.balls=0}
+  if(state.balls>=6){state.overs++;state.balls=0;state.thisOver=[];swapOnly()}
+}
+function swapOnly(){state.striker=state.striker===1?2:1}
+function ball(runs){
+  snapshot();collect();
+  state.score+=runs;state.bowler.runs+=runs;
+  const b=strikerBat();b.runs+=runs;b.balls++;
+  state.thisOver.push(String(runs));
+  const overEnds=state.balls===5;
+  legalBall();
+  if(runs%2===1&&!overEnds)swapOnly();
+  fill();save();
+}
+function wicket(){
+  snapshot();collect();
+  state.wickets=Math.min(10,state.wickets+1);state.bowler.wickets++;
+  strikerBat().balls++;state.thisOver.push('W');
+  legalBall();fill();save();
+}
+function extra(kind){
+  snapshot();collect();
+  state.score+=1;state.bowler.runs+=1;state.thisOver.push(kind);
+  fill();save();
+}
+function endOver(){
+  snapshot();collect();
+  if(state.balls>0){state.overs++;state.balls=0}
+  state.thisOver=[];swapOnly();fill();save();
+}
+function swapStriker(){snapshot();collect();swapOnly();fill();save()}
+function undo(){
+  if(!history.length)return;
+  state=JSON.parse(history.pop());fill();save();
+}
+function resetMatch(){
+  if(!confirm('Reset whole match?'))return;
+  snapshot();collect();
+  const keep={title:state.title,teamA:state.teamA,teamAShort:state.teamAShort,
+    teamB:state.teamB,teamBShort:state.teamBShort,maxOvers:state.maxOvers,
+    voiceOn:state.voiceOn,voiceLang:state.voiceLang};
+  state=Object.assign({},state,keep,{batting:'A',innings:1,score:0,wickets:0,overs:0,balls:0,
+    target:0,bat1:{name:'Batsman 1',runs:0,balls:0},bat2:{name:'Batsman 2',runs:0,balls:0},
+    striker:1,bowler:{name:'Bowler',overs:0,balls:0,runs:0,wickets:0},thisOver:[],status:''});
+  fill();save();
+}
+function testVoice(){
+  collect();
+  const bn=state.voiceLang!=='en';
+  const u=new SpeechSynthesisUtterance(bn?
+    'স্পোর্টস উইথ শৌরভে স্বাগতম। লাইভ স্কোর আপডেট চলছে।':
+    'Welcome to Sports With Shourov. Live score update is on.');
+  u.lang=bn?'bn-BD':'en-US';u.rate=1;u.pitch=1.1;u.volume=0.9;
+  const vs=speechSynthesis.getVoices()||[];
+  const v=vs.find(x=>(x.lang||'').toLowerCase().startsWith(bn?'bn':'en'));
+  if(v)u.voice=v;
+  speechSynthesis.speak(u);
+}
+(async()=>{
+  try{
+    const r=await fetch(API,{cache:'no-store'});const d=await r.json();
+    state=d.state;fill();
+  }catch(e){$('saved').textContent='✗ Could not load current score'}
+})();
+</script>
+</body>
+</html>
