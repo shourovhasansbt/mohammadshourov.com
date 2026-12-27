@@ -1,61 +1,76 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Live Score Overlay — Sports With Shourov</title>
+<html lang="en"><head><meta charset="UTF-8">
+<title>Live Score — Sports With Shourov</title>
 <style>
-  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
-  html,body{width:1920px;height:1080px;overflow:hidden;background:transparent}
-  body.bg{background:linear-gradient(135deg,#0b2a1e,#123d2a 55%,#0a1f33)}
-  .bug{position:absolute;left:50%;transform:translateX(-50%);bottom:44px;width:1760px;
-    background:linear-gradient(90deg,rgba(6,24,17,.96),rgba(10,44,30,.96) 55%,rgba(8,30,52,.96));
-    border:2px solid rgba(255,196,0,.85);border-radius:18px;color:#fff;
-    box-shadow:0 14px 44px rgba(0,0,0,.55);overflow:hidden}
-  .top{display:flex;justify-content:space-between;align-items:center;
-    background:rgba(255,196,0,.14);padding:10px 28px;border-bottom:1px solid rgba(255,255,255,.16)}
-  .title{font-size:30px;font-weight:700;letter-spacing:.4px}
-  .brand{font-size:26px;font-weight:800;color:#ffc400;letter-spacing:1px}
-  .live{color:#ff3b30;font-weight:900}
-  .main{display:flex;align-items:center;gap:34px;padding:18px 28px 8px}
-  .team{font-size:44px;font-weight:800;white-space:nowrap}
-  .score{font-size:84px;font-weight:900;line-height:1;color:#ffc400;white-space:nowrap}
-  .overs{font-size:40px;font-weight:700;white-space:nowrap}
-  .rates{font-size:30px;color:#cfe8d8;white-space:nowrap;line-height:1.35}
-  .players{margin-left:auto;display:flex;gap:44px;font-size:32px;line-height:1.45;white-space:nowrap}
-  .players b{color:#fff}.players span{color:#cfe8d8}
-  .star{color:#ffc400;font-weight:900}
-  .bottom{display:flex;justify-content:space-between;align-items:center;gap:30px;padding:8px 28px 18px}
-  .status{font-size:34px;font-weight:700;color:#ffe082}
-  .over{display:flex;gap:10px;align-items:center;font-size:26px;color:#cfe8d8}
-  .ball{min-width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-    background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:26px;padding:0 6px}
-  .ball.four{background:#1565c0}.ball.six{background:#6a1b9a}.ball.wkt{background:#c62828}
-  .flash{animation:flash .8s ease}
-  @keyframes flash{0%{filter:brightness(1.9)}100%{filter:brightness(1)}}
-</style>
-</head>
-<body>
-<div class="bug" id="bug">
-  <div class="top">
-    <div class="title"><span class="live">● LIVE</span> &nbsp;<span id="title">Live Cricket</span></div>
-    <div class="brand">SPORTS WITH SHOUROV</div>
-  </div>
-  <div class="main">
-    <div class="team" id="team">TMA</div>
-    <div class="score" id="score">0/0</div>
-    <div class="overs" id="overs">(0.0 ov)</div>
-    <div class="rates" id="rates">CRR 0.00</div>
-    <div class="players">
-      <div id="batsmen"></div>
-      <div id="bowler"></div>
-    </div>
-  </div>
-  <div class="bottom">
-    <div class="status" id="status"></div>
-    <div class="over"><span>This over:</span><span id="thisOver" style="display:flex;gap:10px"></span></div>
-  </div>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+html,body{width:1920px;height:1080px;overflow:hidden;color:#fff;
+background:radial-gradient(ellipse at 50% 78%,#2e7d32 0,#14532d 34%,#071a2e 62%,#020617 100%)}
+body::before{content:'';position:absolute;inset:0;background:
+radial-gradient(circle at 18% 30%,rgba(255,255,255,.35),transparent 12%),
+radial-gradient(circle at 82% 28%,rgba(255,255,255,.35),transparent 12%),
+linear-gradient(180deg,rgba(2,6,23,.25),transparent 40%,rgba(0,0,0,.55))}
+.top{position:absolute;top:0;left:0;right:0;height:150px;display:flex;align-items:flex-start}
+.brand{background:linear-gradient(100deg,#020617 70%,transparent);padding:26px 90px 30px 44px;
+font-size:40px;font-weight:900;font-style:italic;letter-spacing:1px;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}
+.brand span{background:#e11d2e;padding:2px 14px;border-radius:6px}
+.match{flex:1;text-align:center;margin-top:34px;font-size:52px;font-weight:900;letter-spacing:1px;
+text-shadow:0 4px 18px #000}
+.match i{color:#ff2233;font-style:italic}
+.live{margin:30px 44px 0 0;background:#e11d2e;font-size:44px;font-weight:900;
+padding:10px 38px;border-radius:14px;transform:skewX(-12deg);box-shadow:0 0 34px rgba(225,29,46,.8)}
+.panel{position:absolute;top:220px;width:620px;background:rgba(2,10,24,.88);
+border:2px solid rgba(148,197,255,.45);border-radius:26px;padding:34px 40px;
+box-shadow:0 24px 60px rgba(0,0,0,.6),inset 0 0 60px rgba(14,60,110,.35)}
+.left{left:56px}.right{right:56px;width:520px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid rgba(255,255,255,.18)}
+.tname{font-size:54px;font-weight:900}.tscore{font-size:92px;font-weight:900;line-height:1}
+.bat{color:#ffd60a}.meta{display:flex;gap:26px;margin-top:26px}
+.box{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.25);
+border-radius:16px;text-align:center;padding:16px 6px}
+.box b{display:block;font-size:52px}.box small{font-size:28px;color:#bcd7f5}
+.players{margin-top:26px;font-size:34px;line-height:1.55}.players span{color:#bcd7f5}
+.star{color:#ffd60a;font-weight:900}
+.status{margin-top:24px;background:linear-gradient(90deg,#b91c1c,#e11d2e);border-radius:12px;
+font-size:36px;font-weight:800;text-align:center;padding:16px;transform:skewX(-6deg)}
+.over{display:flex;gap:10px;margin-top:22px;align-items:center;font-size:28px;color:#bcd7f5}
+.ball{min-width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+background:rgba(255,255,255,.16);font-weight:800;font-size:28px;padding:0 6px}
+.ball.four{background:#1565c0}.ball.six{background:#6a1b9a}.ball.wkt{background:#c62828}
+.chat h2{font-size:44px;font-weight:900;margin-bottom:24px}.chat h2 span{color:#ff2233}
+.msg{display:flex;gap:18px;align-items:center;margin:20px 0}
+.av{width:64px;height:64px;border-radius:50%;background:#334155;flex:none;
+display:flex;align-items:center;justify-content:center;font-size:34px}
+.bub{flex:1;height:64px;border-radius:16px;background:rgba(255,255,255,.10);
+display:flex;align-items:center;padding:0 22px;font-size:30px;color:#dbeafe}
+.bottom{position:absolute;left:56px;bottom:44px;background:rgba(2,10,24,.9);
+border:2px solid rgba(148,197,255,.4);border-radius:60px;padding:22px 44px;
+font-size:40px;font-weight:900;letter-spacing:1px}
+.bottom span{color:#ff2233}
+.flash{animation:flash .8s ease}@keyframes flash{0%{filter:brightness(1.7)}100%{filter:brightness(1)}}
+</style></head><body>
+<div class="top">
+<div class="brand">SPORTS WITH <span>SHOUROV</span></div>
+<div class="match" id="matchTitle">LIVE CRICKET</div>
+<div class="live">● LIVE</div></div>
+<div class="panel left" id="bug">
+<div class="row"><div class="tname" id="teamA">TMA</div><div class="tscore" id="scoreA">—</div></div>
+<div class="row"><div class="tname" id="teamB">TMB</div><div class="tscore" id="scoreB">—</div></div>
+<div class="meta">
+<div class="box"><small>OVERS</small><b id="overs">0.0</b></div>
+<div class="box"><small>CRR</small><b id="crr">0.00</b></div>
+<div class="box"><small id="thirdLabel">TARGET</small><b id="third">—</b></div></div>
+<div class="players"><div id="batsmen"></div><div id="bowler"></div></div>
+<div class="status" id="status"></div>
+<div class="over"><span>This over:</span><span id="thisOver" style="display:flex;gap:10px"></span></div>
 </div>
+<div class="panel right chat"><h2>💬 FAN <span>CHAT</span></h2>
+<div class="msg"><div class="av">👤</div><div class="bub">Comment your team!</div></div>
+<div class="msg"><div class="av">👤</div><div class="bub">Who will win today?</div></div>
+<div class="msg"><div class="av">👤</div><div class="bub">Like &amp; Subscribe ❤️</div></div>
+<div class="msg"><div class="av">👤</div><div class="bub">Ball by ball live score</div></div>
+<div class="msg"><div class="av">👤</div><div class="bub">Stay with Sports With Shourov</div></div>
+</div>
+<div class="bottom">🎙 AUDIO <span>COMMENTARY</span></div>
 <script>
 const API='https://mohammadshourovcom.vercel.app/api/live-score';
 if(new URLSearchParams(location.search).get('bg')==='1')document.body.classList.add('bg');
@@ -119,18 +134,26 @@ function commentary(p,s){
   return '';
 }
 function render(s){
-  document.getElementById('title').textContent=s.title;
-  document.getElementById('team').textContent=teamShort(s);
-  document.getElementById('score').textContent=s.score+'/'+s.wickets;
-  document.getElementById('overs').textContent='('+s.overs+'.'+s.balls+' ov)';
+  document.getElementById('matchTitle').innerHTML=
+    (s.teamA||'').toUpperCase()+' <i>vs</i> '+(s.teamB||'').toUpperCase();
+  const a=document.getElementById('teamA'),b=document.getElementById('teamB');
+  a.textContent=s.teamAShort;b.textContent=s.teamBShort;
+  a.className='tname'+(s.batting!=='B'?' bat':'');
+  b.className='tname'+(s.batting==='B'?' bat':'');
+  const cur=s.score+'/'+s.wickets;
+  document.getElementById('scoreA').textContent=s.batting!=='B'?cur:(s.target>0?s.target-1:'—');
+  document.getElementById('scoreB').textContent=s.batting==='B'?cur:'—';
+  document.getElementById('overs').textContent=s.overs+'.'+s.balls;
   const bt=ballsTotal(s),crr=bt?(s.score/(bt/6)):0;
-  let rates='CRR '+crr.toFixed(2);
-  if(s.target>0){
-    rates+='<br>Target '+s.target;
-    const ballsLeft=s.maxOvers>0?s.maxOvers*6-bt:0;
-    if(s.score<s.target&&ballsLeft>0)rates+=' &nbsp; RRR '+((s.target-s.score)/(ballsLeft/6)).toFixed(2);
+  document.getElementById('crr').textContent=crr.toFixed(2);
+  const ballsLeft=s.maxOvers>0?s.maxOvers*6-bt:0;
+  if(s.target>0&&s.score<s.target&&ballsLeft>0){
+    document.getElementById('thirdLabel').textContent='RRR';
+    document.getElementById('third').textContent=((s.target-s.score)/(ballsLeft/6)).toFixed(2);
+  }else{
+    document.getElementById('thirdLabel').textContent='TARGET';
+    document.getElementById('third').textContent=s.target>0?s.target:'—';
   }
-  document.getElementById('rates').innerHTML=rates;
   const bat=(b,n)=>'<div><b>'+b.name+'</b>'+(s.striker===n?' <span class="star">*</span>':'')+
     ' <span>'+b.runs+' ('+b.balls+')</span></div>';
   document.getElementById('batsmen').innerHTML=bat(s.bat1,1)+bat(s.bat2,2);
