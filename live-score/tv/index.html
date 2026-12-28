@@ -87,12 +87,12 @@ tick.style.animationDuration=CONFIG.speed+'s';
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ===== News API headline auto-load (প্রতি ৫ মিনিটে refresh) =====
-   Source: https://news-api-fs.vercel.app/api/news
+   Source: https://mohammadshourovcom.vercel.app/api/news
    URL parameter দিয়ে head/ticker দিলে সেগুলো auto-load দিয়ে বদলাবে না।
    Load fail হলে placeholder headline থাকবে না। */
 async function loadNews(){
   try{
-    const r=await fetch('https://news-api-fs.vercel.app/api/news',{signal:AbortSignal.timeout(20000)});
+    const r=await fetch('https://mohammadshourovcom.vercel.app/api/news',{signal:AbortSignal.timeout(20000)});
     const data=await r.json();
     if(!data||!data.success||!Array.isArray(data.articles))return;
     const seen=new Set(),heads=[];
