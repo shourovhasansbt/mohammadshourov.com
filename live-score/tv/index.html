@@ -92,8 +92,10 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
    Load fail হলে placeholder headline থাকবে না। */
 async function loadNews(){
   try{
-    const r=await fetch('https://news-api-fs.vercel.app/api/news');
-    const data=await r.json();
+    let data=null;
+    for(const u of ['https://news-api-fs.vercel.app/api/news','https://mohammadshourovcom.vercel.app/api/news']){
+      try{const r=await fetch(u);data=await r.json();if(data&&data.success)break}catch(e){}
+    }
     if(!data||!data.success||!Array.isArray(data.articles))return;
     const seen=new Set(),heads=[];
     data.articles.forEach(a=>{
