@@ -107,6 +107,49 @@ function renderHeadlines(){
 renderHeadlines();
 setInterval(()=>{active=(active+1)%CONFIG.headlines.length;renderHeadlines()},6000);
 
+/* ===== Jamuna TV headline auto-load (প্রতি ৫ মিনিটে refresh) =====
+   URL parameter দিয়ে head/h1-h5/ticker দিলে সেগুলো auto-load দিয়ে বদলাবে না।
+   Load fail হলে placeholder-ই থাকবে। */
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function loadJamuna(){
+  const target='https://www.jamuna.tv/';
+  const proxies=[
+    'https://mohammadshourovcom.vercel.app/api/news',
+    'https://api.allorigins.win/raw?url='+encodeURIComponent(target),
+    'https://cors.eu.org/'+target,
+    'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(target),
+    'https://proxy.corsfix.com/?'+target,
+    'https://corsproxy.io/?url='+encodeURIComponent(target)
+  ];
+  for(const url of proxies){
+    try{
+      const r=await fetch(url,{signal:AbortSignal.timeout(20000)});
+      const html=await r.text();
+      if(html.length<5000)continue;
+      const doc=new DOMParser().parseFromString(html,'text/html');
+      const seen=new Set(),heads=[];
+      doc.querySelectorAll('h2,h3,h4').forEach(el=>{
+        const t=el.textContent.replace(/\s+/g,' ').trim();
+        if(t.length>=12&&t.length<=160&&!seen.has(t)){seen.add(t);heads.push(t)}
+      });
+      if(heads.length<3)continue;
+      const top=heads.slice(0,20);
+      if(!q.get('h1')){
+        CONFIG.headlines=top.slice(0,5);
+        active=0;renderHeadlines();
+      }
+      if(!q.get('head'))document.getElementById('mainHead').textContent=top[0];
+      if(!q.get('ticker')){
+        tick.innerHTML=top.map(h=>'<b>•</b> '+esc(h)+' &nbsp;&nbsp;').join('');
+        tick.style.animationDuration=Math.max(CONFIG.speed,top.join(' ').length/6)+'s';
+      }
+      return;
+    }catch(e){/* পরের proxy চেষ্টা */}
+  }
+}
+loadJamuna();
+setInterval(loadJamuna,5*60*1000);
+
 function clock(){
   const n=new Date();
   document.getElementById('clock').textContent=
