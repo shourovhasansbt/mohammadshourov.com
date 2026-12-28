@@ -10,11 +10,19 @@ radial-gradient(circle at 15% 20%,rgba(255,255,255,.22),transparent 14%),
 radial-gradient(circle at 85% 18%,rgba(255,255,255,.18),transparent 14%),
 linear-gradient(180deg,rgba(0,0,0,.25),transparent 35%,rgba(0,0,0,.5))}
 .top{position:absolute;top:0;left:0;right:0;height:78px;display:flex;align-items:flex-start;justify-content:space-between}
-.logo{margin:17px 0 0 26px;background:linear-gradient(100deg,#b91c1c,#e11d2e);padding:11px 26px 11px 18px;
-font-size:25px;font-weight:900;font-style:italic;letter-spacing:1px;
-clip-path:polygon(0 0,100% 0,90% 100%,0 100%);box-shadow:0 6px 18px rgba(0,0,0,.5)}
-.logo span{background:#fff;color:#b91c1c;padding:1px 8px;border-radius:4px}
-.righttop{display:flex;align-items:center;gap:13px;margin:19px 26px 0 0}
+.logo{margin:14px 26px 0 0;display:flex;align-items:center;gap:11px;
+background:linear-gradient(100deg,rgba(2,10,24,.88),rgba(6,78,59,.88));
+border:1.5px solid rgba(255,255,255,.45);border-radius:999px;
+padding:7px 20px 7px 8px;box-shadow:0 6px 20px rgba(0,0,0,.55)}
+.logo .emblem{flex:none;width:52px;height:52px;border-radius:50%;
+background:radial-gradient(circle at 50% 50%,#e11d2e 0 34%,#006a4e 36% 100%);
+border:2.5px solid #fff;box-shadow:0 0 0 2px #006a4e,0 3px 10px rgba(0,0,0,.5);
+display:flex;align-items:center;justify-content:center}
+.logo .name{line-height:1.05;text-align:left}
+.logo .name small{display:block;font-size:17px;font-weight:800;color:#bcd7f5;letter-spacing:2px}
+.logo .name b{display:block;font-size:30px;font-weight:900;color:#fff;letter-spacing:.5px}
+.logo .name b i{font-style:normal;color:#ff4757}
+.lefttop{display:flex;align-items:center;gap:13px;margin:19px 0 0 26px}
 .clock{background:rgba(2,10,24,.85);border:1px solid rgba(255,255,255,.35);border-radius:7px;
 padding:7px 16px;font-size:20px;font-weight:800;text-align:center;line-height:1.15}
 .clock small{display:block;font-size:13px;color:#bcd7f5;font-weight:600}
@@ -39,10 +47,13 @@ animation:scroll 40s linear infinite}
 @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 </style></head><body>
 <div class="top">
-<div class="logo">বাংলাদেশের <span>সংসদ</span></div>
-<div class="righttop">
-<div class="clock"><span id="clock">--:--</span><small id="date"></small></div>
-<div class="live">● LIVE</div></div></div>
+<div class="lefttop">
+<div class="live">● LIVE</div>
+<div class="clock"><span id="clock">--:--</span><small id="date"></small></div></div>
+<div class="logo">
+<div class="emblem"><svg width="34" height="34" viewBox="0 0 48 48" fill="#fff"><path d="M24 4 L42 16 H6 Z"/><rect x="9" y="19" width="4" height="15"/><rect x="16" y="19" width="4" height="15"/><rect x="22" y="19" width="4" height="15"/><rect x="28" y="19" width="4" height="15"/><rect x="35" y="19" width="4" height="15"/><rect x="6" y="36" width="36" height="4"/></svg></div>
+<div class="name"><small>বাংলাদেশের</small><b>সংসদ<i>.</i></b></div>
+</div></div>
 
 <div class="lower">
 <div class="headbar"><div class="tag">সরাসরি</div><div class="mainhead" id="mainHead"></div></div>
@@ -54,22 +65,19 @@ animation:scroll 40s linear infinite}
 <script>
 /* ===== CONFIG: এখানে headline/ticker বদলাও, অথবা URL parameter দাও =====
    ?head=মূল শিরোনাম&sub=উপ-শিরোনাম&ticker=টিকার লেখা
-   &logo=CHANNEL NAME&speed=40 (ticker গতি, সেকেন্ড) */
+   &speed=40 (ticker গতি, সেকেন্ড) */
 const CONFIG={
-  logo:'বাংলাদেশের <span>সংসদ</span>',
   mainHead:'',
   subHead:'',
   ticker:'',
   speed:40
 };
 const q=new URLSearchParams(location.search);
-if(q.get('logo'))CONFIG.logo=q.get('logo');
 if(q.get('head'))CONFIG.mainHead=q.get('head');
 if(q.get('sub'))CONFIG.subHead=q.get('sub');
 if(q.get('ticker'))CONFIG.ticker=q.get('ticker');
 if(q.get('speed'))CONFIG.speed=+q.get('speed')||40;
 
-document.querySelector('.logo').innerHTML=CONFIG.logo;
 document.getElementById('mainHead').textContent=CONFIG.mainHead;
 document.getElementById('subHead').textContent=CONFIG.subHead;
 const tick=document.getElementById('ticker');
@@ -94,11 +102,12 @@ async function loadNews(){
     });
     if(!heads.length)return;
     if(!q.get('head'))document.getElementById('mainHead').textContent=heads[0];
+    if(!q.get('sub')&&heads[1])document.getElementById('subHead').textContent=heads[1];
     if(!q.get('ticker')){
       tick.innerHTML=heads.map(h=>'<b>\u2022</b> '+esc(h)+' &nbsp;&nbsp;').join('');
       tick.style.animationDuration=Math.max(CONFIG.speed,heads.join(' ').length/6)+'s';
     }
-  }catch(e){/* fail হলে আগের অবস্থা থাকবে, পরের refresh-এ আবার চেষ্টা */}
+  }catch(e){setTimeout(loadNews,30000)}
 }
 loadNews();
 setInterval(loadNews,5*60*1000);
