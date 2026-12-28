@@ -71,16 +71,10 @@ animation:scroll 40s linear infinite}
    &logo=CHANNEL NAME&speed=40 (ticker গতি, সেকেন্ড) */
 const CONFIG={
   logo:'SPORTS WITH <span>SHOUROV</span>',
-  mainHead:'সরাসরি সম্প্রচার চলছে',
-  subHead:'সর্বশেষ খবর ও আপডেট পেতে সঙ্গে থাকুন',
-  headlines:[
-    'আজকের প্রধান খবর এখানে আসবে',
-    'দ্বিতীয় শিরোনাম এখানে',
-    'তৃতীয় শিরোনাম এখানে',
-    'চতুর্থ শিরোনাম এখানে',
-    'পঞ্চম শিরোনাম এখানে'
-  ],
-  ticker:'সর্বশেষ খবর পেতে চ্যানেলটি সাবস্ক্রাইব করুন • লাইভ আপডেট চলছে • কমেন্টে আপনার মতামত জানান',
+  mainHead:'',
+  subHead:'',
+headlines:[],
+  ticker:'',
   speed:40
 };
 const q=new URLSearchParams(location.search);
@@ -100,16 +94,17 @@ tick.style.animationDuration=CONFIG.speed+'s';
 
 let active=0;
 function renderHeadlines(){
+  if(!CONFIG.headlines.length){document.getElementById('headlines').innerHTML='<div class="headline">শিরোনাম লোড হচ্ছে…</div>';return}
   document.getElementById('headlines').innerHTML=CONFIG.headlines.map((h,i)=>
     '<div class="headline'+(i===active?' active':'')+'"><div class="num">'+(i+1)+'</div><div>'+h+'</div></div>'
   ).join('');
 }
 renderHeadlines();
-setInterval(()=>{active=(active+1)%CONFIG.headlines.length;renderHeadlines()},6000);
+setInterval(()=>{if(CONFIG.headlines.length){active=(active+1)%CONFIG.headlines.length;renderHeadlines()}},6000);
 
 /* ===== Jamuna TV headline auto-load (প্রতি ৫ মিনিটে refresh) =====
    URL parameter দিয়ে head/h1-h5/ticker দিলে সেগুলো auto-load দিয়ে বদলাবে না।
-   Load fail হলে placeholder-ই থাকবে। */
+   Load fail হলে panel-এ loading দেখাবে, placeholder headline থাকবে না। */
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function loadJamuna(){
   const target='https://www.jamuna.tv/';
@@ -124,14 +119,18 @@ async function loadJamuna(){
   for(const url of proxies){
     try{
       const r=await fetch(url,{signal:AbortSignal.timeout(20000)});
-      const html=await r.text();
-      if(html.length<5000)continue;
-      const doc=new DOMParser().parseFromString(html,'text/html');
+      const text=await r.text();
       const seen=new Set(),heads=[];
-      doc.querySelectorAll('h2,h3,h4').forEach(el=>{
-        const t=el.textContent.replace(/\s+/g,' ').trim();
-        if(t.length>=12&&t.length<=160&&!seen.has(t)){seen.add(t);heads.push(t)}
-      });
+      const push=t=>{t=(t||'').replace(/\s+/g,' ').trim();
+        if(t.length>=12&&t.length<=160&&!seen.has(t)){seen.add(t);heads.push(t)}};
+      let parsed=null;try{parsed=JSON.parse(text)}catch(e){}
+      if(parsed&&Array.isArray(parsed.headlines)){
+        parsed.headlines.forEach(push);
+      }else{
+        if(text.length<5000)continue;
+        const doc=new DOMParser().parseFromString(text,'text/html');
+        doc.querySelectorAll('h2,h3,h4').forEach(el=>push(el.textContent));
+      }
       if(heads.length<3)continue;
       const top=heads.slice(0,20);
       if(!q.get('h1')){
