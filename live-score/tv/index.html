@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="UTF-8">
+<title>News Live — Sports With Shourov</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+html,body{width:1920px;height:1080px;overflow:hidden;color:#fff;
+background:radial-gradient(ellipse at 50% 40%,#123a6e 0,#081c3a 45%,#020617 100%)}
+body::before{content:'';position:absolute;inset:0;background:
+radial-gradient(circle at 15% 20%,rgba(255,255,255,.22),transparent 14%),
+radial-gradient(circle at 85% 18%,rgba(255,255,255,.18),transparent 14%),
+linear-gradient(180deg,rgba(0,0,0,.25),transparent 35%,rgba(0,0,0,.5))}
+.top{position:absolute;top:0;left:0;right:0;height:130px;display:flex;align-items:flex-start;justify-content:space-between}
+.logo{margin:28px 0 0 44px;background:linear-gradient(100deg,#b91c1c,#e11d2e);padding:18px 44px 18px 30px;
+font-size:42px;font-weight:900;font-style:italic;letter-spacing:1px;
+clip-path:polygon(0 0,100% 0,90% 100%,0 100%);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.logo span{background:#fff;color:#b91c1c;padding:2px 14px;border-radius:6px}
+.righttop{display:flex;align-items:center;gap:22px;margin:32px 44px 0 0}
+.clock{background:rgba(2,10,24,.85);border:1px solid rgba(255,255,255,.35);border-radius:12px;
+padding:12px 26px;font-size:34px;font-weight:800;text-align:center;line-height:1.15}
+.clock small{display:block;font-size:22px;color:#bcd7f5;font-weight:600}
+.live{background:#e11d2e;font-size:44px;font-weight:900;padding:12px 40px;border-radius:14px;
+transform:skewX(-12deg);box-shadow:0 0 34px rgba(225,29,46,.8);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+.panel{position:absolute;top:210px;right:56px;width:520px;background:rgba(2,10,24,.88);
+border:2px solid rgba(148,197,255,.45);border-radius:22px;padding:30px 36px;
+box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.panel h2{font-size:40px;font-weight:900;margin-bottom:18px}
+.panel h2 span{color:#ff2233}
+.headline{display:flex;gap:16px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.16);
+font-size:31px;line-height:1.35}
+.headline:last-child{border-bottom:none}
+.num{flex:none;width:46px;height:46px;border-radius:10px;background:#e11d2e;
+display:flex;align-items:center;justify-content:center;font-weight:900;font-size:28px}
+.headline.active{background:rgba(225,29,46,.18);border-radius:12px;padding-left:12px;padding-right:12px}
+.lower{position:absolute;left:0;right:0;bottom:0}
+.headbar{display:flex;align-items:stretch;margin:0 56px 0 56px}
+.tag{flex:none;background:#e11d2e;font-size:44px;font-weight:900;padding:24px 40px;
+clip-path:polygon(0 0,100% 0,92% 100%,0 100%);display:flex;align-items:center}
+.mainhead{flex:1;background:rgba(2,10,24,.92);border-top:4px solid #e11d2e;
+font-size:56px;font-weight:900;padding:22px 40px;display:flex;align-items:center;line-height:1.2}
+.subhead{margin:0 56px;background:rgba(255,255,255,.94);color:#0b1e3a;
+font-size:34px;font-weight:700;padding:14px 40px}
+.ticker{display:flex;align-items:stretch;height:84px;background:#020617;border-top:3px solid #e11d2e;overflow:hidden}
+.ticktag{flex:none;background:#ffd60a;color:#111;font-size:36px;font-weight:900;
+padding:0 36px;display:flex;align-items:center;z-index:2}
+.tickwrap{flex:1;overflow:hidden;display:flex;align-items:center}
+.ticktext{white-space:nowrap;font-size:38px;font-weight:700;padding-left:100%;
+animation:scroll 40s linear infinite}
+.ticktext b{color:#ffd60a}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+</style></head><body>
+<div class="top">
+<div class="logo">SPORTS WITH <span>SHOUROV</span></div>
+<div class="righttop">
+<div class="clock"><span id="clock">--:--</span><small id="date"></small></div>
+<div class="live">● LIVE</div></div></div>
+
+<div class="panel"><h2>আজকের <span>শিরোনাম</span></h2><div id="headlines"></div></div>
+
+<div class="lower">
+<div class="headbar"><div class="tag">সরাসরি</div><div class="mainhead" id="mainHead"></div></div>
+<div class="subhead" id="subHead"></div>
+<div class="ticker"><div class="ticktag">BREAKING</div>
+<div class="tickwrap"><div class="ticktext" id="ticker"></div></div></div>
+</div>
+
+<script>
+/* ===== CONFIG: এখানে headline/ticker বদলাও, অথবা URL parameter দাও =====
+   ?head=মূল শিরোনাম&sub=উপ-শিরোনাম&ticker=টিকার লেখা
+   &h1=...&h2=...&h3=...&h4=...&h5=... (পাশের panel)
+   &logo=CHANNEL NAME&speed=40 (ticker গতি, সেকেন্ড) */
+const CONFIG={
+  logo:'SPORTS WITH <span>SHOUROV</span>',
+  mainHead:'সরাসরি সম্প্রচার চলছে',
+  subHead:'সর্বশেষ খবর ও আপডেট পেতে সঙ্গে থাকুন',
+  headlines:[
+    'আজকের প্রধান খবর এখানে আসবে',
+    'দ্বিতীয় শিরোনাম এখানে',
+    'তৃতীয় শিরোনাম এখানে',
+    'চতুর্থ শিরোনাম এখানে',
+    'পঞ্চম শিরোনাম এখানে'
+  ],
+  ticker:'সর্বশেষ খবর পেতে চ্যানেলটি সাবস্ক্রাইব করুন • লাইভ আপডেট চলছে • কমেন্টে আপনার মতামত জানান',
+  speed:40
+};
+const q=new URLSearchParams(location.search);
+if(q.get('logo'))CONFIG.logo=q.get('logo');
+if(q.get('head'))CONFIG.mainHead=q.get('head');
+if(q.get('sub'))CONFIG.subHead=q.get('sub');
+if(q.get('ticker'))CONFIG.ticker=q.get('ticker');
+if(q.get('speed'))CONFIG.speed=+q.get('speed')||40;
+for(let i=1;i<=5;i++)if(q.get('h'+i))CONFIG.headlines[i-1]=q.get('h'+i);
+
+document.querySelector('.logo').innerHTML=CONFIG.logo;
+document.getElementById('mainHead').textContent=CONFIG.mainHead;
+document.getElementById('subHead').textContent=CONFIG.subHead;
+const tick=document.getElementById('ticker');
+tick.innerHTML=CONFIG.ticker.split('•').map(s=>'<b>•</b> '+s.trim()+' &nbsp;&nbsp;').join('');
+tick.style.animationDuration=CONFIG.speed+'s';
+
+let active=0;
+function renderHeadlines(){
+  document.getElementById('headlines').innerHTML=CONFIG.headlines.map((h,i)=>
+    '<div class="headline'+(i===active?' active':'')+'"><div class="num">'+(i+1)+'</div><div>'+h+'</div></div>'
+  ).join('');
+}
+renderHeadlines();
+setInterval(()=>{active=(active+1)%CONFIG.headlines.length;renderHeadlines()},6000);
+
+function clock(){
+  const n=new Date();
+  document.getElementById('clock').textContent=
+    n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('date').textContent=
+    n.toLocaleDateString('bn-BD',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+clock();setInterval(clock,1000);
+</script>
+</body></html>
