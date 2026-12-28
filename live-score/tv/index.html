@@ -92,62 +92,45 @@ const tick=document.getElementById('ticker');
 tick.innerHTML=CONFIG.ticker.split('•').map(s=>'<b>•</b> '+s.trim()+' &nbsp;&nbsp;').join('');
 tick.style.animationDuration=CONFIG.speed+'s';
 
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let active=0;
 function renderHeadlines(){
   if(!CONFIG.headlines.length){document.getElementById('headlines').innerHTML='<div class="headline">শিরোনাম লোড হচ্ছে…</div>';return}
   document.getElementById('headlines').innerHTML=CONFIG.headlines.map((h,i)=>
-    '<div class="headline'+(i===active?' active':'')+'"><div class="num">'+(i+1)+'</div><div>'+h+'</div></div>'
+    '<div class="headline'+(i===active?' active':'')+'"><div class="num">'+(i+1)+'</div><div>'+esc(h)+'</div></div>'
   ).join('');
 }
 renderHeadlines();
 setInterval(()=>{if(CONFIG.headlines.length){active=(active+1)%CONFIG.headlines.length;renderHeadlines()}},6000);
 
-/* ===== Jamuna TV headline auto-load (প্রতি ৫ মিনিটে refresh) =====
+/* ===== News API headline auto-load (প্রতি ৫ মিনিটে refresh) =====
+   Source: https://news-api-fs.vercel.app/api/news
    URL parameter দিয়ে head/h1-h5/ticker দিলে সেগুলো auto-load দিয়ে বদলাবে না।
    Load fail হলে panel-এ loading দেখাবে, placeholder headline থাকবে না। */
-const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function loadJamuna(){
-  const target='https://www.jamuna.tv/';
-  const proxies=[
-    'https://mohammadshourovcom.vercel.app/api/news',
-    'https://api.allorigins.win/raw?url='+encodeURIComponent(target),
-    'https://cors.eu.org/'+target,
-    'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(target),
-    'https://proxy.corsfix.com/?'+target,
-    'https://corsproxy.io/?url='+encodeURIComponent(target)
-  ];
-  for(const url of proxies){
-    try{
-      const r=await fetch(url,{signal:AbortSignal.timeout(20000)});
-      const text=await r.text();
-      const seen=new Set(),heads=[];
-      const push=t=>{t=(t||'').replace(/\s+/g,' ').trim();
-        if(t.length>=12&&t.length<=160&&!seen.has(t)){seen.add(t);heads.push(t)}};
-      let parsed=null;try{parsed=JSON.parse(text)}catch(e){}
-      if(parsed&&Array.isArray(parsed.headlines)){
-        parsed.headlines.forEach(push);
-      }else{
-        if(text.length<5000)continue;
-        const doc=new DOMParser().parseFromString(text,'text/html');
-        doc.querySelectorAll('h2,h3,h4').forEach(el=>push(el.textContent));
-      }
-      if(heads.length<3)continue;
-      const top=heads.slice(0,20);
-      if(!q.get('h1')){
-        CONFIG.headlines=top.slice(0,5);
-        active=0;renderHeadlines();
-      }
-      if(!q.get('head'))document.getElementById('mainHead').textContent=top[0];
-      if(!q.get('ticker')){
-        tick.innerHTML=top.map(h=>'<b>•</b> '+esc(h)+' &nbsp;&nbsp;').join('');
-        tick.style.animationDuration=Math.max(CONFIG.speed,top.join(' ').length/6)+'s';
-      }
-      return;
-    }catch(e){/* পরের proxy চেষ্টা */}
-  }
+async function loadNews(){
+  try{
+    const r=await fetch('https://news-api-fs.vercel.app/api/news',{signal:AbortSignal.timeout(20000)});
+    const data=await r.json();
+    if(!data||!data.success||!Array.isArray(data.articles))return;
+    const seen=new Set(),heads=[];
+    data.articles.forEach(a=>{
+      const t=((a&&a.title)||'').replace(/\s+/g,' ').trim();
+      if(t&&!seen.has(t)){seen.add(t);heads.push(t)}
+    });
+    if(!heads.length)return;
+    if(!q.get('h1')){
+      CONFIG.headlines=heads.slice(0,5);
+      active=0;renderHeadlines();
+    }
+    if(!q.get('head'))document.getElementById('mainHead').textContent=heads[0];
+    if(!q.get('ticker')){
+      tick.innerHTML=heads.map(h=>'<b>\u2022</b> '+esc(h)+' &nbsp;&nbsp;').join('');
+      tick.style.animationDuration=Math.max(CONFIG.speed,heads.join(' ').length/6)+'s';
+    }
+  }catch(e){/* fail হলে আগের অবস্থা থাকবে, পরের refresh-এ আবার চেষ্টা */}
 }
-loadJamuna();
-setInterval(loadJamuna,5*60*1000);
+loadNews();
+setInterval(loadNews,5*60*1000);
 
 function clock(){
   const n=new Date();
