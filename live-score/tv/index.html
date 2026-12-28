@@ -93,7 +93,7 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
 async function loadNews(){
   try{
     let data=null;
-    for(const u of ['https://news-api-fs.vercel.app/api/popular','https://mohammadshourovcom.vercel.app/api/news']){
+    for(const u of ['https://mohammadshourovcom.vercel.app/api/news','https://news-api-fs.vercel.app/api/popular']){
       try{const r=await fetch(u);data=await r.json();if(data&&data.success)break}catch(e){}
     }
     if(!data||!data.success||!Array.isArray(data.articles))return;
