@@ -92,7 +92,7 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
    Load fail হলে placeholder headline থাকবে না। */
 async function loadNews(){
   try{
-    const r=await fetch('https://mohammadshourovcom.vercel.app/api/news',{signal:AbortSignal.timeout(20000)});
+    const r=await fetch('https://mohammadshourovcom.vercel.app/api/news');
     const data=await r.json();
     if(!data||!data.success||!Array.isArray(data.articles))return;
     const seen=new Set(),heads=[];
@@ -107,7 +107,7 @@ async function loadNews(){
       tick.innerHTML=heads.map(h=>'<b>\u2022</b> '+esc(h)+' &nbsp;&nbsp;').join('');
       tick.style.animationDuration=Math.max(CONFIG.speed,heads.join(' ').length/6)+'s';
     }
-  }catch(e){setTimeout(loadNews,30000)}
+  }catch(e){document.getElementById('mainHead').textContent='API error: '+e.message;setTimeout(loadNews,30000)}
 }
 loadNews();
 setInterval(loadNews,5*60*1000);
