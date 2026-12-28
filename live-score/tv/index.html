@@ -21,17 +21,6 @@ padding:7px 16px;font-size:20px;font-weight:800;text-align:center;line-height:1.
 .live{background:#e11d2e;font-size:26px;font-weight:900;padding:7px 24px;border-radius:8px;
 transform:skewX(-12deg);box-shadow:0 0 20px rgba(225,29,46,.8);animation:pulse 1.6s infinite}
 @keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
-.panel{position:absolute;top:126px;right:34px;width:312px;background:rgba(2,10,24,.88);
-border:1px solid rgba(148,197,255,.45);border-radius:13px;padding:18px 22px;
-box-shadow:0 14px 36px rgba(0,0,0,.6)}
-.panel h2{font-size:24px;font-weight:900;margin-bottom:11px}
-.panel h2 span{color:#ff2233}
-.headline{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.16);
-font-size:19px;line-height:1.35}
-.headline:last-child{border-bottom:none}
-.num{flex:none;width:28px;height:28px;border-radius:6px;background:#e11d2e;
-display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px}
-.headline.active{background:rgba(225,29,46,.18);border-radius:7px;padding-left:7px;padding-right:7px}
 .lower{position:absolute;left:0;right:0;bottom:0}
 .headbar{display:flex;align-items:stretch;margin:0 34px 0 34px}
 .tag{flex:none;background:#e11d2e;font-size:26px;font-weight:900;padding:14px 24px;
@@ -50,12 +39,10 @@ animation:scroll 40s linear infinite}
 @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 </style></head><body>
 <div class="top">
-<div class="logo">SPORTS WITH <span>SHOUROV</span></div>
+<div class="logo">বাংলাদেশের <span>সংসদ</span></div>
 <div class="righttop">
 <div class="clock"><span id="clock">--:--</span><small id="date"></small></div>
 <div class="live">● LIVE</div></div></div>
-
-<div class="panel"><h2>আজকের <span>শিরোনাম</span></h2><div id="headlines"></div></div>
 
 <div class="lower">
 <div class="headbar"><div class="tag">সরাসরি</div><div class="mainhead" id="mainHead"></div></div>
@@ -67,13 +54,11 @@ animation:scroll 40s linear infinite}
 <script>
 /* ===== CONFIG: এখানে headline/ticker বদলাও, অথবা URL parameter দাও =====
    ?head=মূল শিরোনাম&sub=উপ-শিরোনাম&ticker=টিকার লেখা
-   &h1=...&h2=...&h3=...&h4=...&h5=... (পাশের panel)
    &logo=CHANNEL NAME&speed=40 (ticker গতি, সেকেন্ড) */
 const CONFIG={
-  logo:'SPORTS WITH <span>SHOUROV</span>',
+  logo:'বাংলাদেশের <span>সংসদ</span>',
   mainHead:'',
   subHead:'',
-headlines:[],
   ticker:'',
   speed:40
 };
@@ -83,7 +68,6 @@ if(q.get('head'))CONFIG.mainHead=q.get('head');
 if(q.get('sub'))CONFIG.subHead=q.get('sub');
 if(q.get('ticker'))CONFIG.ticker=q.get('ticker');
 if(q.get('speed'))CONFIG.speed=+q.get('speed')||40;
-for(let i=1;i<=5;i++)if(q.get('h'+i))CONFIG.headlines[i-1]=q.get('h'+i);
 
 document.querySelector('.logo').innerHTML=CONFIG.logo;
 document.getElementById('mainHead').textContent=CONFIG.mainHead;
@@ -93,20 +77,11 @@ tick.innerHTML=CONFIG.ticker.split('•').map(s=>'<b>•</b> '+s.trim()+' &nbsp;
 tick.style.animationDuration=CONFIG.speed+'s';
 
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let active=0;
-function renderHeadlines(){
-  if(!CONFIG.headlines.length){document.getElementById('headlines').innerHTML='<div class="headline">শিরোনাম লোড হচ্ছে…</div>';return}
-  document.getElementById('headlines').innerHTML=CONFIG.headlines.map((h,i)=>
-    '<div class="headline'+(i===active?' active':'')+'"><div class="num">'+(i+1)+'</div><div>'+esc(h)+'</div></div>'
-  ).join('');
-}
-renderHeadlines();
-setInterval(()=>{if(CONFIG.headlines.length){active=(active+1)%CONFIG.headlines.length;renderHeadlines()}},6000);
 
 /* ===== News API headline auto-load (প্রতি ৫ মিনিটে refresh) =====
    Source: https://news-api-fs.vercel.app/api/news
-   URL parameter দিয়ে head/h1-h5/ticker দিলে সেগুলো auto-load দিয়ে বদলাবে না।
-   Load fail হলে panel-এ loading দেখাবে, placeholder headline থাকবে না। */
+   URL parameter দিয়ে head/ticker দিলে সেগুলো auto-load দিয়ে বদলাবে না।
+   Load fail হলে placeholder headline থাকবে না। */
 async function loadNews(){
   try{
     const r=await fetch('https://news-api-fs.vercel.app/api/news',{signal:AbortSignal.timeout(20000)});
@@ -118,10 +93,6 @@ async function loadNews(){
       if(t&&!seen.has(t)){seen.add(t);heads.push(t)}
     });
     if(!heads.length)return;
-    if(!q.get('h1')){
-      CONFIG.headlines=heads.slice(0,5);
-      active=0;renderHeadlines();
-    }
     if(!q.get('head'))document.getElementById('mainHead').textContent=heads[0];
     if(!q.get('ticker')){
       tick.innerHTML=heads.map(h=>'<b>\u2022</b> '+esc(h)+' &nbsp;&nbsp;').join('');
