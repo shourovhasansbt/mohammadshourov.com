@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="bn"><head><meta charset="UTF-8">
-<title>News Live — Sports With Shourov</title>
+<title>News Live — বাংলাদেশের সংসদ</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
 html,body{width:1920px;height:1080px;overflow:hidden;color:#fff;
@@ -9,42 +9,42 @@ body::before{content:'';position:absolute;inset:0;background:
 radial-gradient(circle at 15% 20%,rgba(255,255,255,.22),transparent 14%),
 radial-gradient(circle at 85% 18%,rgba(255,255,255,.18),transparent 14%),
 linear-gradient(180deg,rgba(0,0,0,.25),transparent 35%,rgba(0,0,0,.5))}
-.top{position:absolute;top:0;left:0;right:0;height:130px;display:flex;align-items:flex-start;justify-content:space-between}
-.logo{margin:28px 0 0 44px;background:linear-gradient(100deg,#b91c1c,#e11d2e);padding:18px 44px 18px 30px;
-font-size:42px;font-weight:900;font-style:italic;letter-spacing:1px;
-clip-path:polygon(0 0,100% 0,90% 100%,0 100%);box-shadow:0 10px 30px rgba(0,0,0,.5)}
-.logo span{background:#fff;color:#b91c1c;padding:2px 14px;border-radius:6px}
-.righttop{display:flex;align-items:center;gap:22px;margin:32px 44px 0 0}
-.clock{background:rgba(2,10,24,.85);border:1px solid rgba(255,255,255,.35);border-radius:12px;
-padding:12px 26px;font-size:34px;font-weight:800;text-align:center;line-height:1.15}
-.clock small{display:block;font-size:22px;color:#bcd7f5;font-weight:600}
-.live{background:#e11d2e;font-size:44px;font-weight:900;padding:12px 40px;border-radius:14px;
-transform:skewX(-12deg);box-shadow:0 0 34px rgba(225,29,46,.8);animation:pulse 1.6s infinite}
+.top{position:absolute;top:0;left:0;right:0;height:78px;display:flex;align-items:flex-start;justify-content:space-between}
+.logo{margin:17px 0 0 26px;background:linear-gradient(100deg,#b91c1c,#e11d2e);padding:11px 26px 11px 18px;
+font-size:25px;font-weight:900;font-style:italic;letter-spacing:1px;
+clip-path:polygon(0 0,100% 0,90% 100%,0 100%);box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.logo span{background:#fff;color:#b91c1c;padding:1px 8px;border-radius:4px}
+.righttop{display:flex;align-items:center;gap:13px;margin:19px 26px 0 0}
+.clock{background:rgba(2,10,24,.85);border:1px solid rgba(255,255,255,.35);border-radius:7px;
+padding:7px 16px;font-size:20px;font-weight:800;text-align:center;line-height:1.15}
+.clock small{display:block;font-size:13px;color:#bcd7f5;font-weight:600}
+.live{background:#e11d2e;font-size:26px;font-weight:900;padding:7px 24px;border-radius:8px;
+transform:skewX(-12deg);box-shadow:0 0 20px rgba(225,29,46,.8);animation:pulse 1.6s infinite}
 @keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
-.panel{position:absolute;top:210px;right:56px;width:520px;background:rgba(2,10,24,.88);
-border:2px solid rgba(148,197,255,.45);border-radius:22px;padding:30px 36px;
-box-shadow:0 24px 60px rgba(0,0,0,.6)}
-.panel h2{font-size:40px;font-weight:900;margin-bottom:18px}
+.panel{position:absolute;top:126px;right:34px;width:312px;background:rgba(2,10,24,.88);
+border:1px solid rgba(148,197,255,.45);border-radius:13px;padding:18px 22px;
+box-shadow:0 14px 36px rgba(0,0,0,.6)}
+.panel h2{font-size:24px;font-weight:900;margin-bottom:11px}
 .panel h2 span{color:#ff2233}
-.headline{display:flex;gap:16px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.16);
-font-size:31px;line-height:1.35}
+.headline{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.16);
+font-size:19px;line-height:1.35}
 .headline:last-child{border-bottom:none}
-.num{flex:none;width:46px;height:46px;border-radius:10px;background:#e11d2e;
-display:flex;align-items:center;justify-content:center;font-weight:900;font-size:28px}
-.headline.active{background:rgba(225,29,46,.18);border-radius:12px;padding-left:12px;padding-right:12px}
+.num{flex:none;width:28px;height:28px;border-radius:6px;background:#e11d2e;
+display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px}
+.headline.active{background:rgba(225,29,46,.18);border-radius:7px;padding-left:7px;padding-right:7px}
 .lower{position:absolute;left:0;right:0;bottom:0}
-.headbar{display:flex;align-items:stretch;margin:0 56px 0 56px}
-.tag{flex:none;background:#e11d2e;font-size:44px;font-weight:900;padding:24px 40px;
+.headbar{display:flex;align-items:stretch;margin:0 34px 0 34px}
+.tag{flex:none;background:#e11d2e;font-size:26px;font-weight:900;padding:14px 24px;
 clip-path:polygon(0 0,100% 0,92% 100%,0 100%);display:flex;align-items:center}
-.mainhead{flex:1;background:rgba(2,10,24,.92);border-top:4px solid #e11d2e;
-font-size:56px;font-weight:900;padding:22px 40px;display:flex;align-items:center;line-height:1.2}
-.subhead{margin:0 56px;background:rgba(255,255,255,.94);color:#0b1e3a;
-font-size:34px;font-weight:700;padding:14px 40px}
-.ticker{display:flex;align-items:stretch;height:84px;background:#020617;border-top:3px solid #e11d2e;overflow:hidden}
-.ticktag{flex:none;background:#ffd60a;color:#111;font-size:36px;font-weight:900;
-padding:0 36px;display:flex;align-items:center;z-index:2}
+.mainhead{flex:1;background:rgba(2,10,24,.92);border-top:2px solid #e11d2e;
+font-size:34px;font-weight:900;padding:13px 24px;display:flex;align-items:center;line-height:1.2}
+.subhead{margin:0 34px;background:rgba(255,255,255,.94);color:#0b1e3a;
+font-size:20px;font-weight:700;padding:8px 24px}
+.ticker{display:flex;align-items:stretch;height:50px;background:#020617;border-top:2px solid #e11d2e;overflow:hidden}
+.ticktag{flex:none;background:#ffd60a;color:#111;font-size:22px;font-weight:900;
+padding:0 22px;display:flex;align-items:center;z-index:2}
 .tickwrap{flex:1;overflow:hidden;display:flex;align-items:center}
-.ticktext{white-space:nowrap;font-size:38px;font-weight:700;padding-left:100%;
+.ticktext{white-space:nowrap;font-size:23px;font-weight:700;padding-left:100%;
 animation:scroll 40s linear infinite}
 .ticktext b{color:#ffd60a}
 @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}
