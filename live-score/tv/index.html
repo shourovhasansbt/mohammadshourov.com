@@ -34,9 +34,10 @@ transform:skewX(-12deg);box-shadow:0 0 20px rgba(225,29,46,.8);animation:pulse 1
 .tag{flex:none;background:#e11d2e;font-size:26px;font-weight:900;padding:14px 24px;
 clip-path:polygon(0 0,100% 0,92% 100%,0 100%);display:flex;align-items:center}
 .mainhead{flex:1;background:rgba(2,10,24,.92);border-top:2px solid #e11d2e;
-font-size:34px;font-weight:900;padding:13px 24px;display:flex;align-items:center;line-height:1.2}
+font-size:34px;font-weight:900;padding:13px 24px;display:flex;align-items:center;line-height:1.2;
+transition:opacity .35s ease}
 .subhead{margin:0 34px;background:rgba(255,255,255,.94);color:#0b1e3a;
-font-size:20px;font-weight:700;padding:8px 24px}
+font-size:20px;font-weight:700;padding:8px 24px;transition:opacity .35s ease}
 .ticker{display:flex;align-items:stretch;height:50px;background:#020617;border-top:2px solid #e11d2e;overflow:hidden}
 .ticktag{flex:none;background:#ffd60a;color:#111;font-size:22px;font-weight:900;
 padding:0 22px;display:flex;align-items:center;z-index:2}
@@ -89,8 +90,29 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
 
 /* ===== News API headline auto-load (প্রতি ৫ মিনিটে refresh) =====
    Source: https://news-api-fs.vercel.app/api/popular
-   URL parameter দিয়ে head/ticker দিলে সেগুলো auto-load দিয়ে বদলাবে না।
+   সরাসরি bar-এ headline প্রতি ৮ সেকেন্ডে বদলায় (news channel-এর মতো):
+   main bar-এ একটা, সাদা sub-bar-এ তার পরেরটা।
+   URL parameter দিয়ে head/sub/ticker দিলে সেগুলো auto-load দিয়ে বদলাবে না।
    Load fail হলে placeholder headline থাকবে না। */
+let newsHeads=[],headIdx=0,headTimer=null;
+function showHead(fade){
+  if(!newsHeads.length)return;
+  const main=document.getElementById('mainHead'),sub=document.getElementById('subHead');
+  const apply=()=>{
+    if(!q.get('head'))main.textContent=newsHeads[headIdx%newsHeads.length];
+    if(!q.get('sub'))sub.textContent=newsHeads.length>1?newsHeads[(headIdx+1)%newsHeads.length]:'';
+    main.style.opacity=1;sub.style.opacity=1;
+  };
+  if(fade&&!q.get('head')){main.style.opacity=0;sub.style.opacity=0;setTimeout(apply,350)}
+  else apply();
+}
+function startHeadRotation(){
+  if(headTimer)clearInterval(headTimer);
+  headIdx=0;showHead(false);
+  if(newsHeads.length>1&&!q.get('head')){
+    headTimer=setInterval(()=>{headIdx=(headIdx+1)%newsHeads.length;showHead(true)},8000);
+  }
+}
 async function loadNews(){
   try{
     let data=null;
@@ -104,8 +126,8 @@ async function loadNews(){
       if(t&&!seen.has(t)){seen.add(t);heads.push(t)}
     });
     if(!heads.length)return;
-    if(!q.get('head'))document.getElementById('mainHead').textContent=heads[0];
-    if(!q.get('sub')&&heads[1])document.getElementById('subHead').textContent=heads[1];
+    newsHeads=heads;
+    startHeadRotation();
     if(!q.get('ticker')){
       tick.innerHTML=heads.map(h=>'<b>\u2022</b> '+esc(h)+' &nbsp;&nbsp;').join('');
       tick.style.animationDuration=Math.max(CONFIG.speed,heads.join(' ').length/6)+'s';
