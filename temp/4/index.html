@@ -218,16 +218,22 @@ function updateScale(){
 }
 function fetchBatches(base, flat, extra){
   var batches=[];
-  for(var i=0;i<flat.length;i+=128) batches.push(flat.slice(i,i+128));
-  return Promise.all(batches.map(function(b){
+  for(var i=0;i<flat.length;i+=64) batches.push(flat.slice(i,i+64));
+  var rows=[];
+  function one(b, retry){
     var lat=b.map(function(p){return p.lat;}).join(",");
     var lon=b.map(function(p){return p.lon;}).join(",");
     return fetch(base+"?latitude="+lat+"&longitude="+lon+extra)
       .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(rows){ if(!Array.isArray(rows)) rows=[rows]; return rows; });
-  })).then(function(parts){
-    var rows=[]; parts.forEach(function(p){ rows=rows.concat(p); }); return rows;
-  });
+      .then(function(part){ if(!Array.isArray(part)) part=[part]; rows=rows.concat(part); })
+      .catch(function(e){
+        if(retry) return new Promise(function(res){ setTimeout(res,2500); }).then(function(){ return one(b,false); });
+        throw e;
+      });
+  }
+  return batches.reduce(function(chain,b){
+    return chain.then(function(){ return one(b,true); });
+  }, Promise.resolve()).then(function(){ return rows; });
 }
 function avg(vals){
   var v=vals.filter(function(x){return x!=null && !isNaN(x);});
