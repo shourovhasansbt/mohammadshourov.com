@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sudoku — Online Puzzle Game | mohammadshourov.com</title>
+<meta name="description" content="Play Sudoku online free. Easy, medium and hard levels, mistakes counter, timer and hints.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔢</text></svg>">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(180deg,#082f2e,#0b4f4a);color:#eafffb;min-height:100vh}
+.wrap{max-width:540px;margin:0 auto;padding:18px 14px 40px;text-align:center}
+h1{margin:6px 0 2px;font-size:clamp(28px,6vw,42px)}p.sub{opacity:.9;margin:0 0 14px}
+.hud{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 16px;font-weight:700}
+.levels{display:flex;gap:8px;justify-content:center;margin-bottom:14px}
+.levels button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:8px 20px;font-weight:800;cursor:pointer}
+.levels button.on{background:#ffd21f;color:#1a1a1a;border-color:transparent}
+#board{display:grid;grid-template-columns:repeat(9,1fr);background:#fff;border:3px solid #06302e;border-radius:10px;overflow:hidden;user-select:none}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:clamp(18px,5.4vw,28px);font-weight:600;color:#0b6e4f;background:#fff;border-right:1px solid #cfe3de;border-bottom:1px solid #cfe3de;cursor:pointer}
+.cell.given{color:#10201c;font-weight:800;background:#eef6f3}
+.cell.sel{background:#ffe98a!important}
+.cell.peer{background:#e2f3ee}
+.cell.same{background:#bfe8d8}
+.cell.wrong{color:#d92d20!important;background:#ffe3e0}
+.cell.br{border-right:3px solid #06302e}.cell.bb{border-bottom:3px solid #06302e}
+.pad{display:grid;grid-template-columns:repeat(9,1fr);gap:7px;margin-top:14px}
+.pad button{padding:14px 0;font-size:22px;font-weight:800;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:12px;cursor:pointer}
+.pad button:active{background:#ffd21f;color:#1a1a1a}
+.actions{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.actions button{background:#ffd21f;color:#1a1a1a;border:none;border-radius:12px;padding:11px 22px;font-size:16px;font-weight:800;cursor:pointer}
+#msg{font-size:22px;font-weight:800;min-height:1.4em;margin:12px 0 2px}
+.hint{opacity:.85;font-size:14px;margin-top:12px}a{color:#ffd21f}
+</style></head><body>
+<div class="wrap">
+<h1>🔢 Sudoku</h1>
+<p class="sub">Fill 1–9 in every row, column and 3×3 box.</p>
+<div class="levels">
+<button data-level="easy" type="button">Easy</button>
+<button data-level="medium" type="button">Medium</button>
+<button data-level="hard" type="button">Hard</button>
+</div>
+<div class="hud">
+<div class="pill">⏱ <span id="time">0:00</span></div>
+<div class="pill">Mistakes: <span id="mistakes">0</span>/3</div>
+<div class="pill">Hints: <span id="hints">3</span></div>
+</div>
+<div id="board"></div>
+<div class="pad" id="pad"></div>
+<div id="msg"></div>
+<div class="actions">
+<button id="erase" type="button">⌫ Erase</button>
+<button id="hintBtn" type="button">💡 Hint</button>
+<button id="newBtn" type="button">↻ New game</button>
+</div>
+<p class="hint"><a href="/game/puzzle/">🧩 2048 Puzzle</a> · <a href="/game/">⚽ Penalty Kick</a> · <a href="/">mohammadshourov.com</a></p>
+</div>
+<script>
+"use strict";
+var solution,puzzle,given,sel=null,mistakes=0,hints=3,level="easy",seconds=0,timer=null,over=false;
+var REMOVE={easy:36,medium:46,hard:54};
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function valid(g,r,c,n){
+ for(var i=0;i<9;i++)if(g[r][i]===n||g[i][c]===n)return false;
+ var br=r-r%3,bc=c-c%3;
+ for(var i=0;i<3;i++)for(var j=0;j<3;j++)if(g[br+i][bc+j]===n)return false;
+ return true;
+}
+function fill(g){
+ for(var r=0;r<9;r++)for(var c=0;c<9;c++)if(!g[r][c]){
+   var nums=shuffle([1,2,3,4,5,6,7,8,9]);
+   for(var k=0;k<9;k++)if(valid(g,r,c,nums[k])){
+     g[r][c]=nums[k];
+     if(fill(g))return true;
+     g[r][c]=0;
+   }
+   return false;
+ }
+ return true;
+}
+function countSolutions(g,limit){
+ var count=0;
+ (function solve(){
+   if(count>=limit)return;
+   for(var r=0;r<9;r++)for(var c=0;c<9;c++)if(!g[r][c]){
+     for(var n=1;n<=9;n++)if(valid(g,r,c,n)){
+       g[r][c]=n;solve();g[r][c]=0;
+       if(count>=limit)return;
+     }
+     return;
+   }
+   count++;
+ })();
+ return count;
+}
+function newGame(){
+ solution=Array.from({length:9},function(){return Array(9).fill(0);});
+ fill(solution);
+ puzzle=solution.map(function(r){return r.slice();});
+ var cells=shuffle(Array.from({length:81},function(_,i){return i;}));
+ var removed=0,target=REMOVE[level];
+ for(var i=0;i<cells.length&&removed<target;i++){
+   var r=Math.floor(cells[i]/9),c=cells[i]%9,backup=puzzle[r][c];
+   puzzle[r][c]=0;
+   var copy=puzzle.map(function(x){return x.slice();});
+   if(countSolutions(copy,2)!==1)puzzle[r][c]=backup;
+   else removed++;
+ }
+ given=puzzle.map(function(r){return r.map(function(v){return v!==0;});});
+ sel=null;mistakes=0;hints=3;seconds=0;over=false;
+ document.getElementById("mistakes").textContent=0;
+ document.getElementById("hints").textContent=3;
+ document.getElementById("msg").textContent="";
+ clearInterval(timer);
+ timer=setInterval(function(){
+   if(over)return;seconds++;
+   document.getElementById("time").textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+ },1000);
+ document.getElementById("time").textContent="0:00";
+ Array.prototype.forEach.call(document.querySelectorAll(".levels button"),function(b){
+   b.classList.toggle("on",b.getAttribute("data-level")===level);
+ });
+ render();
+}
+function render(){
+ var b=document.getElementById("board");b.innerHTML="";
+ var selVal=sel?puzzle[sel[0]][sel[1]]:0;
+ for(var r=0;r<9;r++)for(var c=0;c<9;c++){
+   var d=document.createElement("div");d.className="cell";
+   if(given[r][c])d.classList.add("given");
+   if(c%3===2&&c<8)d.classList.add("br");
+   if(r%3===2&&r<8)d.classList.add("bb");
+   if(sel){
+     if(r===sel[0]&&c===sel[1])d.classList.add("sel");
+     else if(r===sel[0]||c===sel[1]||(Math.floor(r/3)===Math.floor(sel[0]/3)&&Math.floor(c/3)===Math.floor(sel[1]/3)))d.classList.add("peer");
+     if(selVal&&puzzle[r][c]===selVal)d.classList.add("same");
+   }
+   if(puzzle[r][c]&&puzzle[r][c]!==solution[r][c])d.classList.add("wrong");
+   d.textContent=puzzle[r][c]||"";
+   (function(r,c){d.addEventListener("click",function(){sel=[r,c];render();});})(r,c);
+   b.appendChild(d);
+ }
+}
+function put(n){
+ if(over||!sel)return;
+ var r=sel[0],c=sel[1];
+ if(given[r][c])return;
+ if(puzzle[r][c]===n)return;
+ puzzle[r][c]=n;
+ if(n!==solution[r][c]){
+   mistakes++;document.getElementById("mistakes").textContent=mistakes;
+   if(mistakes>=3){
+     over=true;
+     document.getElementById("msg").textContent="😅 3 mistakes — game over! Try again.";
+   }
+ }
+ render();
+ checkWin();
+}
+function checkWin(){
+ for(var r=0;r<9;r++)for(var c=0;c<9;c++)if(puzzle[r][c]!==solution[r][c])return;
+ over=true;
+ document.getElementById("msg").textContent="🏆 Solved in "+document.getElementById("time").textContent+"! Well played!";
+}
+var pad=document.getElementById("pad");
+for(var n=1;n<=9;n++){
+ var btn=document.createElement("button");btn.type="button";btn.textContent=n;
+ (function(n){btn.addEventListener("click",function(){put(n);});})(n);
+ pad.appendChild(btn);
+}
+document.addEventListener("keydown",function(e){
+ if(e.key>="1"&&e.key<="9")put(+e.key);
+ if(e.key==="Backspace"||e.key==="Delete")erase();
+ if(sel&&e.key.indexOf("Arrow")===0){
+   e.preventDefault();
+   var r=sel[0],c=sel[1];
+   if(e.key==="ArrowUp")r=Math.max(0,r-1);
+   if(e.key==="ArrowDown")r=Math.min(8,r+1);
+   if(e.key==="ArrowLeft")c=Math.max(0,c-1);
+   if(e.key==="ArrowRight")c=Math.min(8,c+1);
+   sel=[r,c];render();
+ }
+});
+function erase(){
+ if(over||!sel||given[sel[0]][sel[1]])return;
+ puzzle[sel[0]][sel[1]]=0;render();
+}
+document.getElementById("erase").addEventListener("click",erase);
+document.getElementById("hintBtn").addEventListener("click",function(){
+ if(over||hints<=0)return;
+ var empties=[];
+ for(var r=0;r<9;r++)for(var c=0;c<9;c++)if(puzzle[r][c]!==solution[r][c])empties.push([r,c]);
+ if(!empties.length)return;
+ var p=sel&&puzzle[sel[0]][sel[1]]!==solution[sel[0]][sel[1]]&&!given[sel[0]][sel[1]]
+   ?sel:empties[Math.floor(Math.random()*empties.length)];
+ puzzle[p[0]][p[1]]=solution[p[0]][p[1]];
+ sel=p;hints--;document.getElementById("hints").textContent=hints;
+ render();checkWin();
+});
+document.getElementById("newBtn").addEventListener("click",newGame);
+Array.prototype.forEach.call(document.querySelectorAll(".levels button"),function(b){
+ b.addEventListener("click",function(){level=b.getAttribute("data-level");newGame();});
+});
+newGame();
+</script></body></html>
