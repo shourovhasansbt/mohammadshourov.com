@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2048 Puzzle — Online Game | mohammadshourov.com</title>
+<meta name="description" content="Play 2048 puzzle online free. Swipe or use arrow keys, merge tiles, reach 2048!">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧩</text></svg>">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(180deg,#1a1033,#2d1b5e);color:#f3efff;min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:18px 14px 40px;text-align:center}
+h1{margin:6px 0 2px;font-size:clamp(28px,6vw,42px)}p.sub{opacity:.9;margin:0 0 14px}
+.hud{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 18px;font-weight:700}
+#board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:rgba(0,0,0,.35);border-radius:18px;padding:12px;touch-action:none;user-select:none}
+.tile{aspect-ratio:1;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(22px,7vw,38px);background:rgba(255,255,255,.08);color:#fff;transition:transform .12s}
+.tile.pop{animation:pop .18s ease}
+@keyframes pop{50%{transform:scale(1.14)}}
+#msg{font-size:22px;font-weight:800;min-height:1.4em;margin:14px 0 6px}
+button{background:#ffd21f;color:#1a1a1a;border:none;border-radius:12px;padding:12px 28px;font-size:18px;font-weight:800;cursor:pointer}
+.hint{opacity:.85;font-size:14px;margin-top:10px}a{color:#ffd21f}
+.pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin-top:14px}
+.pad button{padding:14px 0;font-size:22px;background:rgba(255,255,255,.15);color:#fff}
+</style></head><body>
+<div class="wrap">
+<h1>🧩 2048 Puzzle</h1>
+<p class="sub">Swipe / arrow keys — same numbers merge. Reach <b>2048</b>!</p>
+<div class="hud">
+<div class="pill">Score: <span id="score">0</span></div>
+<div class="pill">Best: <span id="best">0</span></div>
+<div class="pill">Max tile: <span id="maxtile">2</span></div>
+</div>
+<div id="board"></div>
+<div id="msg"></div>
+<button id="restart" type="button">↻ New game</button>
+<div class="pad">
+<span></span><button data-dir="up" type="button">⬆</button><span></span>
+<button data-dir="left" type="button">⬅</button><button data-dir="down" type="button">⬇</button><button data-dir="right" type="button">➡</button>
+</div>
+<p class="hint"><a href="/game/">⚽ Penalty Kick</a> · <a href="/">mohammadshourov.com</a></p>
+</div>
+<script>
+"use strict";
+var COLORS={2:"#3b2d6b",4:"#4a3585",8:"#f59e0b",16:"#f97316",32:"#ef4444",64:"#dc2626",128:"#eab308",256:"#84cc16",512:"#22c55e",1024:"#06b6d4",2048:"#ffd21f",4096:"#ec4899",8192:"#a855f7"};
+var grid,score,best=+localStorage.getItem("puzzle2048Best")||0,won=false;
+document.getElementById("best").textContent=best;
+function empty(){var e=[];for(var r=0;r<4;r++)for(var c=0;c<4;c++)if(!grid[r][c])e.push([r,c]);return e;}
+function addTile(){
+ var e=empty();if(!e.length)return;
+ var p=e[Math.floor(Math.random()*e.length)];
+ grid[p[0]][p[1]]=Math.random()<.9?2:4;
+}
+function newGame(){
+ grid=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];score=0;won=false;
+ addTile();addTile();
+ document.getElementById("msg").textContent="";
+ render();
+}
+function render(popCells){
+ var b=document.getElementById("board");b.innerHTML="";
+ var max=0;
+ for(var r=0;r<4;r++)for(var c=0;c<4;c++){
+   var v=grid[r][c];max=Math.max(max,v);
+   var d=document.createElement("div");d.className="tile";
+   if(v){d.textContent=v;d.style.background=COLORS[v]||"#a855f7";if(v>=2048)d.style.color="#1a1a1a";}
+   if(popCells&&popCells[r+","+c])d.classList.add("pop");
+   b.appendChild(d);
+ }
+ document.getElementById("score").textContent=score;
+ document.getElementById("maxtile").textContent=max;
+ if(score>best){best=score;localStorage.setItem("puzzle2048Best",best);document.getElementById("best").textContent=best;}
+}
+function slide(row){
+ var a=row.filter(function(v){return v;}),out=[],pops=[];
+ for(var i=0;i<a.length;i++){
+   if(a[i]===a[i+1]){out.push(a[i]*2);score+=a[i]*2;pops.push(out.length-1);i++;}
+   else out.push(a[i]);
+ }
+ while(out.length<4)out.push(0);
+ return{row:out,pops:pops};
+}
+function move(dir){
+ var before=JSON.stringify(grid),popCells={};
+ for(var i=0;i<4;i++){
+   var line=[];
+   for(var j=0;j<4;j++){
+     if(dir==="left")line.push(grid[i][j]);
+     if(dir==="right")line.push(grid[i][3-j]);
+     if(dir==="up")line.push(grid[j][i]);
+     if(dir==="down")line.push(grid[3-j][i]);
+   }
+   var res=slide(line);
+   for(var k=0;k<4;k++){
+     var r,c;
+     if(dir==="left"){r=i;c=k;} if(dir==="right"){r=i;c=3-k;}
+     if(dir==="up"){r=k;c=i;} if(dir==="down"){r=3-k;c=i;}
+     grid[r][c]=res.row[k];
+     if(res.pops.indexOf(k)>-1)popCells[r+","+c]=1;
+   }
+ }
+ if(JSON.stringify(grid)===before)return;
+ addTile();render(popCells);
+ var max=0;grid.flat().forEach(function(v){max=Math.max(max,v);});
+ if(max>=2048&&!won){won=true;document.getElementById("msg").textContent="🏆 2048! You win — keep going!";}
+ else if(!empty().length&&!canMove()){
+   document.getElementById("msg").textContent="😅 Game over! Score: "+score;
+ }
+}
+function canMove(){
+ for(var r=0;r<4;r++)for(var c=0;c<4;c++){
+   if(c<3&&grid[r][c]===grid[r][c+1])return true;
+   if(r<3&&grid[r][c]===grid[r+1][c])return true;
+ }
+ return false;
+}
+document.addEventListener("keydown",function(e){
+ var m={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down"};
+ if(m[e.key]){e.preventDefault();move(m[e.key]);}
+});
+var tsx=0,tsy=0,board=document.getElementById("board");
+board.addEventListener("touchstart",function(e){tsx=e.touches[0].clientX;tsy=e.touches[0].clientY;},{passive:true});
+board.addEventListener("touchend",function(e){
+ var dx=e.changedTouches[0].clientX-tsx,dy=e.changedTouches[0].clientY-tsy;
+ if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+ move(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up"));
+});
+Array.prototype.forEach.call(document.querySelectorAll(".pad button"),function(b){
+ b.addEventListener("click",function(){move(b.getAttribute("data-dir"));});
+});
+document.getElementById("restart").addEventListener("click",newGame);
+newGame();
+</script></body></html>
