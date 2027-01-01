@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Penalty Kick — Online Game | mohammadshourov.com</title>
+<meta name="description" content="Play Penalty Kick online free. Aim, shoot, beat the goalkeeper. 10 shots, how many goals can you score?">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(180deg,#06281c,#0a4d2e);color:#eafff3;min-height:100vh}
+.wrap{max-width:900px;margin:0 auto;padding:18px 14px 40px;text-align:center}
+h1{margin:6px 0 2px;font-size:clamp(26px,5vw,40px)}p.sub{opacity:.9;margin:0 0 14px}
+.hud{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 16px;font-weight:700}
+canvas{width:100%;max-width:860px;height:auto;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.45);touch-action:none;cursor:crosshair;background:#1a7a3c}
+#msg{font-size:clamp(20px,4vw,30px);font-weight:800;min-height:1.4em;margin:12px 0 4px}
+button{background:#ffd21f;color:#1a1a1a;border:none;border-radius:12px;padding:12px 28px;font-size:18px;font-weight:800;cursor:pointer}
+button:hover{filter:brightness(1.07)}
+.hint{opacity:.85;font-size:14px;margin-top:10px}
+a{color:#ffd21f}
+</style></head><body>
+<div class="wrap">
+<h1>⚽ Penalty Kick</h1>
+<p class="sub">Aim with mouse / finger, click or tap to shoot. Beat the keeper — 10 shots!</p>
+<div class="hud">
+<div class="pill">Shot: <span id="shot">1</span>/10</div>
+<div class="pill">Goals: <span id="goals">0</span></div>
+<div class="pill">Best: <span id="best">0</span></div>
+</div>
+<canvas id="cv" width="860" height="520"></canvas>
+<div id="msg">Click / tap on the goal to shoot!</div>
+<button id="restart" type="button">↻ Play again</button>
+<p class="hint">Tip: corners are harder for the keeper — but miss the goal and it's gone!</p>
+<p class="hint"><a href="/">mohammadshourov.com</a></p>
+</div>
+<script>
+"use strict";
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+var W=860,H=520;
+var goal={x:180,y:70,w:500,h:250};
+var ball,keeper,aim={x:430,y:200},state="aim",shot=1,goals=0,anim=null,msgTimer=null;
+var best=+localStorage.getItem("penaltyBest")||0;
+document.getElementById("best").textContent=best;
+function resetBall(){ball={x:430,y:455,r:22};keeper={x:430,y:goal.y+goal.h-70,tx:430,ty:goal.y+goal.h-70};}
+resetBall();
+function draw(){
+ // sky/stands
+ var g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,"#0b3d66");g.addColorStop(.45,"#12608f");g.addColorStop(.46,"#1a7a3c");g.addColorStop(1,"#0f5c2a");
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // crowd dots
+ ctx.fillStyle="rgba(255,255,255,.5)";
+ for(var i=0;i<160;i++){ctx.fillRect((i*53)%W,18+(i*37)%120,3,3);}
+ // pitch stripes
+ ctx.fillStyle="rgba(255,255,255,.06)";
+ for(var s=0;s<6;s++)if(s%2===0)ctx.fillRect(0,240+s*47,W,47);
+ // penalty box lines
+ ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=3;
+ ctx.strokeRect(90,goal.y+goal.h,680,120);
+ ctx.beginPath();ctx.arc(430,455,70,Math.PI,0);ctx.stroke();
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(430,455,4,0,7);ctx.fill();
+ // goal net
+ ctx.fillStyle="rgba(255,255,255,.14)";ctx.fillRect(goal.x,goal.y,goal.w,goal.h);
+ ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=1;
+ for(var nx=goal.x;nx<=goal.x+goal.w;nx+=25){ctx.beginPath();ctx.moveTo(nx,goal.y);ctx.lineTo(nx,goal.y+goal.h);ctx.stroke();}
+ for(var ny=goal.y;ny<=goal.y+goal.h;ny+=25){ctx.beginPath();ctx.moveTo(goal.x,ny);ctx.lineTo(goal.x+goal.w,ny);ctx.stroke();}
+ ctx.strokeStyle="#fff";ctx.lineWidth=7;ctx.strokeRect(goal.x,goal.y,goal.w,goal.h);
+ // keeper
+ drawKeeper(keeper.x,keeper.y);
+ // aim
+ if(state==="aim"){
+   ctx.strokeStyle="#ffd21f";ctx.lineWidth=3;
+   ctx.beginPath();ctx.arc(aim.x,aim.y,16,0,7);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(aim.x-24,aim.y);ctx.lineTo(aim.x+24,aim.y);
+   ctx.moveTo(aim.x,aim.y-24);ctx.lineTo(aim.x,aim.y+24);ctx.stroke();
+ }
+ // ball
+ drawBall(ball.x,ball.y,ball.r);
+}
+function drawKeeper(x,y){
+ ctx.save();ctx.translate(x,y);
+ // legs
+ ctx.strokeStyle="#111";ctx.lineWidth=11;ctx.lineCap="round";
+ ctx.beginPath();ctx.moveTo(0,28);ctx.lineTo(-22,72);ctx.moveTo(0,28);ctx.lineTo(22,72);ctx.stroke();
+ // body
+ ctx.fillStyle="#ff5722";ctx.beginPath();ctx.roundRect(-24,-38,48,72,12);ctx.fill();
+ ctx.fillStyle="#fff";ctx.font="bold 22px system-ui";ctx.textAlign="center";ctx.fillText("1",0,2);
+ // arms (spread)
+ ctx.strokeStyle="#ff5722";ctx.lineWidth=11;
+ ctx.beginPath();ctx.moveTo(-20,-24);ctx.lineTo(-58,-52);ctx.moveTo(20,-24);ctx.lineTo(58,-52);ctx.stroke();
+ ctx.fillStyle="#ffd21f";
+ ctx.beginPath();ctx.arc(-60,-54,10,0,7);ctx.fill();
+ ctx.beginPath();ctx.arc(60,-54,10,0,7);ctx.fill();
+ // head
+ ctx.fillStyle="#f2c79b";ctx.beginPath();ctx.arc(0,-56,17,0,7);ctx.fill();
+ ctx.fillStyle="#222";ctx.beginPath();ctx.arc(0,-63,17,Math.PI,0);ctx.fill();
+ ctx.restore();
+}
+function drawBall(x,y,r){
+ ctx.save();ctx.translate(x,y);
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();
+ ctx.strokeStyle="#bbb";ctx.lineWidth=1.5;ctx.stroke();
+ ctx.fillStyle="#111";
+ ctx.beginPath();ctx.arc(0,0,r*.34,0,7);ctx.fill();
+ for(var i=0;i<5;i++){var a=i*Math.PI*2/5-.5;
+   ctx.beginPath();ctx.arc(Math.cos(a)*r*.78,Math.sin(a)*r*.78,r*.24,0,7);ctx.fill();}
+ ctx.restore();
+}
+function pos(e){
+ var r=cv.getBoundingClientRect();
+ var cx=(e.touches?e.touches[0].clientX:e.clientX),cy=(e.touches?e.touches[0].clientY:e.clientY);
+ return{x:(cx-r.left)*W/r.width,y:(cy-r.top)*H/r.height};
+}
+cv.addEventListener("mousemove",function(e){aim=pos(e);if(state==="aim")draw();});
+cv.addEventListener("touchmove",function(e){e.preventDefault();aim=pos(e);if(state==="aim")draw();},{passive:false});
+cv.addEventListener("click",function(e){aim=pos(e);shoot();});
+cv.addEventListener("touchend",function(e){e.preventDefault();shoot();},{passive:false});
+function shoot(){
+ if(state!=="aim")return;
+ state="shooting";
+ var tx=aim.x,ty=aim.y;
+ // keeper guesses: biased toward ball side, better each round
+ var skill=.45+shot*.035;
+ var kx,ky;
+ if(Math.random()<skill){kx=tx+(Math.random()*90-45);ky=ty+(Math.random()*70-20);}
+ else{kx=goal.x+60+Math.random()*(goal.w-120);ky=goal.y+60+Math.random()*(goal.h-90);}
+ keeper.tx=Math.max(goal.x+40,Math.min(goal.x+goal.w-40,kx));
+ keeper.ty=Math.max(goal.y+55,Math.min(goal.y+goal.h-45,ky));
+ var sx=ball.x,sy=ball.y,t0=performance.now(),dur=520;
+ function step(t){
+   var f=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-f,2);
+   ball.x=sx+(tx-sx)*e;ball.y=sy+(ty-sy)*e;ball.r=22-11*e;
+   keeper.x=430+(keeper.tx-430)*e;
+   keeper.y=(goal.y+goal.h-70)+(keeper.ty-(goal.y+goal.h-70))*e;
+   draw();
+   if(f<1){anim=requestAnimationFrame(step);return;}
+   finish(tx,ty);
+ }
+ anim=requestAnimationFrame(step);
+}
+function finish(tx,ty){
+ var inGoal=tx>goal.x+8&&tx<goal.x+goal.w-8&&ty>goal.y+8&&ty<goal.y+goal.h-4;
+ var dist=Math.hypot(tx-keeper.x,ty-(keeper.y-30));
+ var saved=inGoal&&dist<78;
+ var msg=document.getElementById("msg");
+ if(!inGoal)msg.textContent="😱 Missed! Wide of the goal.";
+ else if(saved)msg.textContent="🧤 Saved by the keeper!";
+ else{goals++;msg.textContent=["⚽ GOAL!","🔥 Top bins! GOAL!","⚽ What a finish! GOAL!","🎯 Clinical! GOAL!"][Math.floor(Math.random()*4)];}
+ document.getElementById("goals").textContent=goals;
+ state="done";
+ setTimeout(function(){
+   if(shot>=10){gameOver();return;}
+   shot++;document.getElementById("shot").textContent=shot;
+   resetBall();state="aim";msg.textContent="Shot "+shot+" — aim and shoot!";draw();
+ },1250);
+}
+function gameOver(){
+ state="over";
+ if(goals>best){best=goals;localStorage.setItem("penaltyBest",best);document.getElementById("best").textContent=best;}
+ var verdict=goals>=9?"🏆 World class!":goals>=7?"⭐ Great shooting!":goals>=5?"👍 Not bad!":goals>=3?"💪 Keep practicing!":"😅 The keeper wins this time.";
+ document.getElementById("msg").textContent="Full time: "+goals+"/10 goals. "+verdict;
+}
+document.getElementById("restart").addEventListener("click",function(){
+ shot=1;goals=0;state="aim";resetBall();
+ document.getElementById("shot").textContent=1;
+ document.getElementById("goals").textContent=0;
+ document.getElementById("msg").textContent="Click / tap on the goal to shoot!";
+ draw();
+});
+draw();
+</script></body></html>
