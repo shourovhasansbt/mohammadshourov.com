@@ -38,8 +38,10 @@ h1{margin:6px 0 2px;font-size:clamp(28px,6vw,42px)}p.sub{opacity:.9;margin:0 0 1
 .boxinfo.done{opacity:.55}
 .cell{position:relative}
 .cell .blab{position:absolute;top:1px;left:3px;font-size:9px;font-weight:700;color:#0b6e4f;opacity:.75}
+#emptyBadge{position:fixed;top:14px;right:14px;background:#ffd21f;color:#1a1a1a;font-weight:800;border-radius:999px;padding:9px 18px;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:10;font-size:15px}
 .hint{opacity:.85;font-size:14px;margin-top:12px}a{color:#ffd21f}
 </style></head><body>
+<div id="emptyBadge">খালি ঘর: –</div>
 <div class="wrap">
 <h1>🔢 Sudoku</h1>
 <p class="sub">Fill 1–9 in every row, column and 3×3 box.</p>
@@ -153,7 +155,10 @@ function render(){
    d.textContent=puzzle[r][c]||"";
    if(r%3===0&&c%3===0){
      var lab=document.createElement("span");lab.className="blab";
-     lab.textContent="B"+(Math.floor(r/3)*3+Math.floor(c/3)+1);
+     var emptyInBox=0;
+     for(var bi=0;bi<3;bi++)for(var bj=0;bj<3;bj++)
+       if(puzzle[r+bi][c+bj]!==solution[r+bi][c+bj])emptyInBox++;
+     lab.textContent="B"+(Math.floor(r/3)*3+Math.floor(c/3)+1)+" · "+emptyInBox+" খালি";
      d.appendChild(lab);
    }
    (function(r,c){d.addEventListener("click",function(){sel=[r,c];render();});})(r,c);
@@ -163,6 +168,15 @@ function render(){
 }
 function renderBoxes(){
  var el=document.getElementById("boxes");el.innerHTML="";
+ var totalEmpty=0,incompleteBoxes=0;
+ for(var br0=0;br0<3;br0++)for(var bc0=0;bc0<3;bc0++){
+   var e0=0;
+   for(var i0=0;i0<3;i0++)for(var j0=0;j0<3;j0++)
+     if(puzzle[br0*3+i0][bc0*3+j0]!==solution[br0*3+i0][bc0*3+j0])e0++;
+   totalEmpty+=e0;if(e0)incompleteBoxes++;
+ }
+ document.getElementById("emptyBadge").textContent=
+   "খালি ঘর: "+totalEmpty+" · বাকি box: "+incompleteBoxes+"/9";
  for(var br=0;br<3;br++)for(var bc=0;bc<3;bc++){
    var present={},missing=[];
    for(var i=0;i<3;i++)for(var j=0;j<3;j++){
