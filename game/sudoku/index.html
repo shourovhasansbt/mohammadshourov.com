@@ -52,8 +52,9 @@ h1{margin:6px 0 2px;font-size:clamp(28px,6vw,42px)}p.sub{opacity:.9;margin:0 0 1
 </div>
 <div class="hud">
 <div class="pill">⏱ <span id="time">0:00</span></div>
-<div class="pill">Mistakes: <span id="mistakes">0</span>/3</div>
+<div class="pill">Mistakes: <span id="mistakes">0</span>/5</div>
 <div class="pill">Hints: <span id="hints">3</span></div>
+<div class="pill">🧠 IQ: <span id="iq">100</span></div>
 </div>
 <div class="layout"><div class="maincol"><div id="board"></div>
 <div class="pad" id="pad"></div>
@@ -73,7 +74,7 @@ h1{margin:6px 0 2px;font-size:clamp(28px,6vw,42px)}p.sub{opacity:.9;margin:0 0 1
 </div>
 <script>
 "use strict";
-var solution,puzzle,given,sel=null,mistakes=0,hints=3,level="easy",seconds=0,timer=null,over=false;
+var solution,puzzle,given,sel=null,mistakes=0,hints=3,iq=100,doneBoxes={},level="easy",seconds=0,timer=null,over=false;
 var REMOVE={easy:36,medium:46,hard:54};
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function valid(g,r,c,n){
@@ -123,7 +124,8 @@ function newGame(){
    else removed++;
  }
  given=puzzle.map(function(r){return r.map(function(v){return v!==0;});});
- sel=null;mistakes=0;hints=3;seconds=0;over=false;
+ sel=null;mistakes=0;hints=3;iq=100;doneBoxes={};seconds=0;over=false;
+ document.getElementById("iq").textContent=100;
  document.getElementById("mistakes").textContent=0;
  document.getElementById("hints").textContent=3;
  document.getElementById("msg").textContent="";
@@ -184,6 +186,12 @@ function renderBoxes(){
      if(v&&v===solution[br*3+i][bc*3+j])present[v]=1;
    }
    for(var n=1;n<=9;n++)if(!present[n])missing.push(n);
+   var boxNo=br*3+bc+1;
+   if(!missing.length&&!doneBoxes[boxNo]){
+     doneBoxes[boxNo]=1;iq+=5;
+     document.getElementById("iq").textContent=iq;
+     if(!over)document.getElementById("msg").textContent="📦 Box "+boxNo+" correct! IQ +5 → "+iq;
+   }
    var d=document.createElement("div");
    d.className="boxinfo"+(missing.length?"":" done");
    d.innerHTML="<b>Box "+(br*3+bc+1)+"</b> (row "+(br*3+1)+"–"+(br*3+3)+", col "+(bc*3+1)+"–"+(bc*3+3)+")<br>"+
@@ -199,9 +207,10 @@ function put(n){
  puzzle[r][c]=n;
  if(n!==solution[r][c]){
    mistakes++;document.getElementById("mistakes").textContent=mistakes;
-   if(mistakes>=3){
+   iq=Math.max(0,iq-2);document.getElementById("iq").textContent=iq;
+   if(mistakes>=5){
      over=true;
-     document.getElementById("msg").textContent="😅 3 mistakes — game over! Try again.";
+     document.getElementById("msg").textContent="😅 5 mistakes — game over! IQ: "+iq+". Try again.";
    }
  }
  render();
@@ -210,7 +219,7 @@ function put(n){
 function checkWin(){
  for(var r=0;r<9;r++)for(var c=0;c<9;c++)if(puzzle[r][c]!==solution[r][c])return;
  over=true;
- document.getElementById("msg").textContent="🏆 Solved in "+document.getElementById("time").textContent+"! Well played!";
+ document.getElementById("msg").textContent="🏆 Solved in "+document.getElementById("time").textContent+"! Final IQ: "+iq;
 }
 var pad=document.getElementById("pad");
 for(var n=1;n<=9;n++){
@@ -245,6 +254,7 @@ document.getElementById("hintBtn").addEventListener("click",function(){
    ?sel:empties[Math.floor(Math.random()*empties.length)];
  puzzle[p[0]][p[1]]=solution[p[0]][p[1]];
  sel=p;hints--;document.getElementById("hints").textContent=hints;
+ iq=Math.max(0,iq-3);document.getElementById("iq").textContent=iq;
  render();checkWin();
 });
 document.getElementById("newBtn").addEventListener("click",newGame);
