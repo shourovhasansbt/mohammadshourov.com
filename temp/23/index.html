@@ -28,7 +28,9 @@ canvas{width:100%;height:260px;display:block}
 .pt{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
 .pt .coord{color:var(--muted);font-size:13px}.pt .temp{font-size:24px;font-weight:700}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;border:1px solid rgba(0,0,0,.25)}
-.status{color:var(--muted)}footer{color:var(--muted);font-size:14px;margin-top:26px}footer a{color:var(--brand)}
+.status{color:var(--muted)}
+.temp-label{background:rgba(255,255,255,.82);border:none;border-radius:4px;padding:0 3px;font-size:8px;font-weight:700;color:#14231b;box-shadow:none;white-space:nowrap}
+.temp-label:before{display:none}footer{color:var(--muted);font-size:14px;margin-top:26px}footer a{color:var(--brand)}
 </style></head><body>
 <header class="hero"><div class="hero-in">
 <h1>🌡️ 23.5°N — Tropic of Cancer Temperature</h1>
@@ -89,6 +91,7 @@ function render(){
    var d=data[lon];
    if(markers[lon])markers[lon].remove();
    markers[lon]=L.circleMarker([LAT,lon],{radius:6,color:"#fff",weight:1,fillColor:color(d.temp),fillOpacity:0.95})
+     .bindTooltip(d.temp.toFixed(1),{permanent:true,direction:"top",offset:[0,-6],className:"temp-label"})
      .bindPopup("<b>"+coord(lon)+"</b><br><span style='font-size:24px;font-weight:700'>"+d.temp.toFixed(1)+"°C</span><br>Feels "+d.feels.toFixed(1)+"°C · Humidity "+Math.round(d.humidity)+"%<br>Wind "+d.wind.toFixed(1)+" km/h")
      .addTo(map);
  });
