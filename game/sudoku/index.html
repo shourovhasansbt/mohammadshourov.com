@@ -27,6 +27,12 @@ h1{margin:6px 0 2px;font-size:clamp(28px,6vw,42px)}p.sub{opacity:.9;margin:0 0 1
 .actions{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 .actions button{background:#ffd21f;color:#1a1a1a;border:none;border-radius:12px;padding:11px 22px;font-size:16px;font-weight:800;cursor:pointer}
 #msg{font-size:22px;font-weight:800;min-height:1.4em;margin:12px 0 2px}
+.boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;text-align:left}
+.boxinfo{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:9px 12px;font-size:14px}
+.boxinfo b{color:#ffd21f}
+.boxinfo.done{opacity:.55}
+.cell{position:relative}
+.cell .blab{position:absolute;top:1px;left:3px;font-size:9px;font-weight:700;color:#0b6e4f;opacity:.75}
 .hint{opacity:.85;font-size:14px;margin-top:12px}a{color:#ffd21f}
 </style></head><body>
 <div class="wrap">
@@ -44,6 +50,8 @@ h1{margin:6px 0 2px;font-size:clamp(28px,6vw,42px)}p.sub{opacity:.9;margin:0 0 1
 </div>
 <div id="board"></div>
 <div class="pad" id="pad"></div>
+<h3 style="margin:18px 0 4px">📦 কোন box-এ কী কী missing</h3>
+<div class="boxes" id="boxes"></div>
 <div id="msg"></div>
 <div class="actions">
 <button id="erase" type="button">⌫ Erase</button>
@@ -134,6 +142,11 @@ function render(){
    }
    if(puzzle[r][c]&&puzzle[r][c]!==solution[r][c])d.classList.add("wrong");
    d.textContent=puzzle[r][c]||"";
+   if(r%3===0&&c%3===0){
+     var lab=document.createElement("span");lab.className="blab";
+     lab.textContent="B"+(Math.floor(r/3)*3+Math.floor(c/3)+1);
+     d.appendChild(lab);
+   }
    (function(r,c){d.addEventListener("click",function(){sel=[r,c];render();});})(r,c);
    b.appendChild(d);
  }
