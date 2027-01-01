@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Regional Temperature — Bangladesh, Nepal, Bhutan, West Bengal & Seven Sisters</title>
+<meta name="description" content="Live temperature map of Bangladesh (64 districts), Nepal, Bhutan, West Bengal and India's Seven Sisters states, powered by the Open-Meteo API.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌡️</text></svg>">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f0;--surface:#fff;--ink:#14231b;--muted:#5a6d61;--line:#d8e2da;--brand:#006a4e;--brand-deep:#043d2c;--shadow:0 1px 2px rgba(4,61,44,.06),0 8px 24px -12px rgba(4,61,44,.18)}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1410;--surface:#15211a;--ink:#e8f2ea;--muted:#9db3a5;--line:#2a3d31;--brand:#2fbf8f;--brand-deep:#0a2e21}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hind Siliguri",system-ui,sans-serif;line-height:1.55}
+.hero{background:linear-gradient(135deg,var(--brand-deep),#006a4e 70%);color:#eafff3}
+.hero-in{max-width:1180px;margin:0 auto;padding:26px 16px 22px}
+.hero h1{margin:0;font-size:clamp(24px,4.5vw,38px);line-height:1.25}
+.hero p{margin:6px 0 0;opacity:.92}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 48px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
+.stat .label{color:var(--muted);font-size:14px}
+.stat .value{font-size:30px;font-weight:700;line-height:1.2}
+.stat .sub{color:var(--muted);font-size:14px}
+.mapwrap{display:grid;grid-template-columns:190px 1fr;gap:12px}
+@media(max-width:640px){.mapwrap{grid-template-columns:1fr}}
+.sidebar{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);align-self:start}
+.sidebar h3{margin:0 0 10px;font-size:16px}
+.sidebar label{display:flex;gap:8px;align-items:center;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:15px}
+.sidebar label:hover{background:var(--bg)}
+.sidebar input{accent-color:var(--brand);width:17px;height:17px}
+#map{height:min(72vh,640px);border-radius:16px;border:1px solid var(--line);box-shadow:var(--shadow);z-index:0;background:#aad3df}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:10px 2px 18px;font-size:14px;color:var(--muted)}
+.legend .bar{flex:1 1 220px;height:12px;border-radius:6px;background:linear-gradient(90deg,#313695,#4575b4,#74add1,#abd9e9,#e0f3f8,#ffffbf,#fee090,#fdae61,#f46d43,#d73027,#a50026)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.controls input,.controls select,.controls button{min-height:2.5rem;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit}
+.controls input{flex:1 1 200px}
+.controls button{background:var(--brand);color:#fff;border-color:transparent;cursor:pointer;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);cursor:pointer}
+.card:hover{border-color:var(--brand)}
+.card .name{font-weight:700;font-size:18px}
+.card .en{color:var(--muted);font-size:13px}
+.card .temp{font-size:34px;font-weight:700;line-height:1.15}
+.card .meta{color:var(--muted);font-size:14px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
+.status{color:var(--muted);margin:0 0 12px}
+footer{color:var(--muted);font-size:14px;margin-top:26px}
+footer a{color:var(--brand)}
+.leaflet-popup-content{font-family:"Hind Siliguri",system-ui,sans-serif;font-size:15px}
+.pop-temp{font-size:26px;font-weight:700}
+.temp-label{background:rgba(255,255,255,.78);border:none;border-radius:4px;padding:0 3px;font-size:8px;font-weight:700;color:#14231b;box-shadow:none;white-space:nowrap}
+.temp-label:before{display:none}
+</style>
+</head>
+<body>
+<header class="hero"><div class="hero-in">
+<h1>🌡️ Regional Temperature</h1>
+<p>Bangladesh · Nepal · Bhutan · West Bengal · Seven Sisters — live from the Open-Meteo API</p>
+</div></header>
+<main class="wrap">
+<section class="stats">
+<div class="stat"><div class="label">Regional average temperature</div><div class="value" id="avg">—</div><div class="sub">Average of 99 regions</div></div>
+<div class="stat"><div class="label">Hottest</div><div class="value" id="hot">—</div><div class="sub" id="hotName">—</div></div>
+<div class="stat"><div class="label">Coldest</div><div class="value" id="cold">—</div><div class="sub" id="coldName">—</div></div>
+<div class="stat"><div class="label">Last updated</div><div class="value" id="updated" style="font-size:22px">Loading…</div><div class="sub">Asia/Dhaka time</div></div>
+</section>
+<div class="mapwrap">
+<aside class="sidebar"><h3>Map layer</h3><div id="layers"></div></aside>
+<div id="map" aria-label="Weather map of Bangladesh, Nepal, Bhutan, West Bengal and the Seven Sisters"></div>
+</div>
+<div class="legend"><span id="legendMin">Cold</span><div class="bar"></div><span id="legendMax">Hot</span><span>Click a region for details</span></div>
+<div class="controls">
+<input id="search" type="search" placeholder="Search region…">
+<select id="division"><option value="">All countries / areas</option></select>
+<select id="sort">
+<option value="hot">Hot to cold</option>
+<option value="cold">Cold to hot</option>
+<option value="name">By name</option>
+</select>
+<button id="refresh" type="button">↻ Refresh</button>
+</div>
+<p class="status" id="status">তাপমাত্রা Loading…</p>
+<section class="grid" id="grid"></section>
+<footer>
+<p>Data: <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">Open-Meteo Weather API</a> (model-based, updated every 15 minutes; each region value is the average of 8 points across the region) · Boundaries: <a href="https://www.geoboundaries.org" target="_blank" rel="noopener">geoBoundaries</a> (geoBoundaries) · Map: © OpenStreetMap contributors</p>
+<p><a href="/">mohammadshourov.com</a> · <a href="/aqi/">Bangladesh AQI</a></p>
+</footer>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+"use strict";
+/* [en, bn, division, lat, lon] — district sadar point */
+var DISTRICTS = [["Bagerhat","Bagerhat","Bangladesh",22.348,89.75],["Bandarban","Bandarban","Bangladesh",21.77,92.37],["Barguna","Barguna","Bangladesh",22.173,90.124],["Barishal","Barishal","Bangladesh",22.762,90.354],["Bhola","Bhola","Bangladesh",22.351,90.774],["Bogura","Bogura","Bangladesh",24.829,89.346],["Brahmanbaria","Brahmanbaria","Bangladesh",23.957,91.025],["Chandpur","Chandpur","Bangladesh",23.244,90.784],["Chattogram","Chattogram","Bangladesh",22.424,91.764],["Chuadanga","Chuadanga","Bangladesh",23.601,88.826],["Cumilla","Cumilla","Bangladesh",23.422,91.001],["Cox's Bazar","Cox's Bazar","Bangladesh",21.257,92.091],["Dhaka","Dhaka","Bangladesh",23.783,90.259],["Dinajpur","Dinajpur","Bangladesh",25.643,88.843],["Faridpur","Faridpur","Bangladesh",23.466,89.836],["Feni","Feni","Bangladesh",23.021,91.413],["Gaibandha","Gaibandha","Bangladesh",25.343,89.47],["Gazipur","Gazipur","Bangladesh",24.093,90.425],["Gopalganj","Gopalganj","Bangladesh",23.107,89.908],["Habiganj","Habiganj","Bangladesh",24.335,91.409],["Jamalpur","Jamalpur","Bangladesh",25.0,89.92],["Jashore","Jashore","Bangladesh",23.085,89.204],["Jhalokati","Jhalokati","Bangladesh",22.562,90.202],["Jhenaidah","Jhenaidah","Bangladesh",23.495,89.036],["Joypurhat","Joypurhat","Bangladesh",25.063,89.1],["Khagrachhari","Khagrachhari","Bangladesh",23.211,91.947],["Khulna","Khulna","Bangladesh",22.353,89.493],["Kishoreganj","Kishoreganj","Bangladesh",24.337,90.915],["Kurigram","Kurigram","Bangladesh",25.805,89.669],["Kushtia","Kushtia","Bangladesh",23.943,89.028],["Lakshmipur","Lakshmipur","Bangladesh",22.835,90.831],["Lalmonirhat","Lalmonirhat","Bangladesh",26.122,89.237],["Madaripur","Madaripur","Bangladesh",23.231,90.145],["Magura","Magura","Bangladesh",23.469,89.445],["Manikganj","Manikganj","Bangladesh",23.835,89.97],["Moulvibazar","Moulvibazar","Bangladesh",24.486,91.949],["Meherpur","Meherpur","Bangladesh",23.788,88.72],["Munshiganj","Munshiganj","Bangladesh",23.527,90.435],["Mymensingh","Mymensingh","Bangladesh",24.723,90.449],["Naogaon","Naogaon","Bangladesh",24.874,88.767],["Narail","Narail","Bangladesh",23.132,89.592],["Narayanganj","Narayanganj","Bangladesh",23.715,90.585],["Narsingdi","Narsingdi","Bangladesh",24.007,90.773],["Natore","Natore","Bangladesh",24.393,89.094],["Chapainawabganj","Chapainawabganj","Bangladesh",24.691,88.26],["Netrokona","Netrokona","Bangladesh",24.887,90.867],["Nilphamari","Nilphamari","Bangladesh",26.021,88.938],["Noakhali","Noakhali","Bangladesh",22.578,91.155],["Pabna","Pabna","Bangladesh",24.081,89.365],["Panchagarh","Panchagarh","Bangladesh",26.321,88.56],["Patuakhali","Patuakhali","Bangladesh",22.181,90.373],["Pirojpur","Pirojpur","Bangladesh",22.515,90.023],["Rajbari","Rajbari","Bangladesh",23.735,89.582],["Rajshahi","Rajshahi","Bangladesh",24.416,88.627],["Rangamati","Rangamati","Bangladesh",22.796,92.28],["Rangpur","Rangpur","Bangladesh",25.633,89.233],["Satkhira","Satkhira","Bangladesh",22.3,89.128],["Shariatpur","Shariatpur","Bangladesh",23.228,90.414],["Sherpur","Sherpur","Bangladesh",25.092,90.092],["Sirajganj","Sirajganj","Bangladesh",24.399,89.536],["Sunamganj","Sunamganj","Bangladesh",24.888,91.331],["Sylhet","Sylhet","Bangladesh",24.89,92.064],["Tangail","Tangail","Bangladesh",24.376,90.017],["Thakurgaon","Thakurgaon","Bangladesh",25.936,88.366],["Koshi","Koshi","Nepal",27.23,87.179],["Madhesh","Madhesh","Nepal",26.943,85.749],["Bagmati","Bagmati","Nepal",27.653,85.246],["Gandaki","Gandaki","Nepal",28.385,84.038],["Lumbini","Lumbini","Nepal",28.1,82.544],["Karnali","Karnali","Nepal",29.299,82.331],["Sudurpaschim","Sudurpaschim","Nepal",29.321,80.933],["Trashigang","Trashigang","Bhutan",27.208,91.759],["Trashiyangtse","Trashiyangtse","Bhutan",27.652,91.542],["Mongar","Mongar","Bhutan",27.209,91.238],["Lhuntse","Lhuntse","Bhutan",27.736,91.162],["Bumthang","Bumthang","Bhutan",27.715,90.8],["Sarpang","Sarpang","Bhutan",26.9,90.275],["Trongsa","Trongsa","Bhutan",27.424,90.528],["Tsirang","Tsirang","Bhutan",26.986,90.175],["Dagana","Dagana","Bhutan",27.009,89.854],["Wangdue Phodrang","Wangdue Phodrang","Bhutan",27.579,90.1],["Punakha","Punakha","Bhutan",27.694,89.921],["Thimphu","Thimphu","Bhutan",27.549,89.65],["Gasa","Gasa","Bhutan",28.012,90.059],["Chukha","Chukha","Bhutan",26.998,89.532],["Samtse","Samtse","Bhutan",27.068,89.058],["Haa","Haa","Bhutan",27.318,89.173],["Paro","Paro","Bhutan",27.494,89.352],["Pemagatshel","Pemagatshel","Bhutan",26.999,91.347],["Samdrup Jongkhar","Samdrup Jongkhar","Bhutan",26.964,91.561],["Zhemgang","Zhemgang","Bhutan",27.08,90.85],["Arunachal Pradesh","Arunachal Pradesh","India (WB + Seven Sisters)",28.056,94.479],["Assam","Assam","India (WB + Seven Sisters)",26.054,92.858],["Manipur","Manipur","India (WB + Seven Sisters)",24.762,93.858],["Meghalaya","Meghalaya","India (WB + Seven Sisters)",25.574,91.308],["Mizoram","Mizoram","India (WB + Seven Sisters)",23.231,92.847],["Nagaland","Nagaland","India (WB + Seven Sisters)",26.117,94.285],["Tripura","Tripura","India (WB + Seven Sisters)",23.733,91.741],["West Bengal","West Bengal","India (WB + Seven Sisters)",24.352,87.847]];
+var DIV_BN = {"Bangladesh":"Bangladesh","Nepal":"Nepal","Bhutan":"Bhutan","India (WB + Seven Sisters)":"India (WB + Seven Sisters)"};
+var WMO = {0:"Clear sky",1:"Mainly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Fog",51:"Light drizzle",53:"Drizzle",55:"Drizzle",56:"Drizzle",57:"Drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Rain",67:"Rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow",80:"Light rain showers",81:"Rain showers",82:"Heavy rain showers",85:"Snow showers",86:"Snow showers",95:"Thunderstorm",96:"Thunderstorm with hail",99:"Thunderstorm with hail"};
+var PALETTE = ["#313695","#4575b4","#74add1","#abd9e9","#e0f3f8","#ffffbf","#fee090","#fdae61","#f46d43","#d73027","#a50026"];
+var scaleMin = 10, scaleMax = 42;
+var METRICS = {
+ temp:{label:"🌡️ Temperature",unit:"°C",key:"temp",dec:1},
+ feels:{label:"🥵 Feels like",unit:"°C",key:"feels",dec:1},
+ aqi:{label:"😷 AQI (US)",unit:"",key:"aqi",dec:0},
+ pm25:{label:"🌫️ PM2.5",unit:" µg/m³",key:"pm25",dec:0},
+ humidity:{label:"💧 Humidity",unit:"%",key:"humidity",dec:0},
+ wind:{label:"💨 Wind speed",unit:" km/h",key:"wind",dec:1},
+ gust:{label:"🌪️ Wind gusts",unit:" km/h",key:"gust",dec:1},
+ rain:{label:"🌧️ Rain (1h)",unit:" mm",key:"rain",dec:1},
+ cloud:{label:"☁️ Cloud cover",unit:"%",key:"cloud",dec:0},
+ pressure:{label:"🧭 Pressure",unit:" hPa",key:"pressure",dec:0}
+};
+var metric = "temp";
+function mVal(d){ return d[METRICS[metric].key]; }
+function mFmt(d){ var v=mVal(d); return v==null?"—":v.toFixed(METRICS[metric].dec)+METRICS[metric].unit; }
+function hexRgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+function tempColor(t){
+  if(t==null||isNaN(t)) return "#999";
+  var f = (t-scaleMin)/(scaleMax-scaleMin);
+  f = Math.max(0,Math.min(1,f))*(PALETTE.length-1);
+  var i = Math.min(PALETTE.length-2,Math.floor(f)), frac = f-i;
+  var ca=hexRgb(PALETTE[i]), cb=hexRgb(PALETTE[i+1]);
+  return "rgb("+ca.map(function(v,j){return Math.round(v+(cb[j]-v)*frac);}).join(",")+")";
+}
+/* 8 sample points inside each district (sadar + 7 spread points); district value = average of the 8 */
+var POINTS = {"Bagerhat":[[22.348,89.75],[21.745,89.553],[22.95,89.794],[21.967,89.86],[22.665,89.553],[22.633,89.915],[22.062,89.586],[22.189,89.882]],"Bandarban":[[21.77,92.37],[22.326,92.168],[21.214,92.184],[21.302,92.665],[22.122,92.494],[21.917,92.075],[21.536,92.168],[21.595,92.603]],"Barguna":[[22.173,90.124],[22.469,90.223],[21.876,90.037],[22.188,90.359],[22.079,89.912],[22.032,90.248],[22.344,90.074],[22.032,90.061]],"Barishal":[[22.762,90.354],[22.932,90.672],[22.932,90.036],[22.484,90.203],[23.056,90.371],[22.546,90.522],[22.747,90.555],[22.762,90.153]],"Bhola":[[22.351,90.774],[22.82,90.612],[21.881,90.725],[22.104,90.924],[22.128,90.588],[22.548,90.588],[22.573,90.862],[22.326,91.011]],"Bogura":[[24.829,89.346],[24.756,88.981],[24.786,89.711],[24.566,89.5],[25.035,89.557],[25.093,89.289],[24.595,89.231],[24.961,89.097]],"Brahmanbaria":[[23.957,91.025],[24.252,91.314],[23.709,90.737],[23.662,91.192],[23.973,91.299],[24.206,91.056],[23.786,90.919],[23.849,91.162]],"Chandpur":[[23.244,90.784],[23.491,90.588],[23.062,90.551],[23.153,91.005],[23.465,90.846],[23.283,90.6],[23.062,90.748],[23.322,90.956]],"Chattogram":[[22.424,91.764],[21.915,92.171],[22.961,91.583],[22.593,91.334],[22.311,92.148],[22.763,91.877],[22.084,91.877],[22.678,91.605]],"Chuadanga":[[23.601,88.826],[23.804,88.969],[23.375,88.769],[23.625,88.644],[23.625,89.008],[23.434,88.941],[23.768,88.797],[23.506,88.73]],"Cumilla":[[23.422,91.001],[23.067,91.335],[23.665,90.649],[23.777,91.038],[23.123,91.038],[23.347,91.279],[23.44,90.741],[23.571,91.186]],"Cox's Bazar":[[21.257,92.091],[21.891,91.856],[20.624,92.326],[21.624,92.13],[20.957,92.26],[21.491,91.882],[21.857,92.078],[21.424,92.234]],"Dhaka":[[23.783,90.259],[24.031,90.017],[23.574,90.055],[23.718,90.5],[24.018,90.246],[23.888,90.424],[23.888,90.119],[23.613,90.221]],"Dinajpur":[[25.643,88.843],[25.244,89.281],[25.853,88.406],[26.0,88.728],[25.307,88.935],[25.538,88.521],[25.538,89.096],[25.769,88.636]],"Faridpur":[[23.466,89.836],[23.581,89.507],[23.505,90.165],[23.237,89.645],[23.709,89.87],[23.3,90.009],[23.428,89.628],[23.569,89.992]],"Feni":[[23.021,91.413],[22.77,91.429],[23.272,91.413],[22.889,91.265],[22.968,91.569],[23.14,91.511],[23.048,91.265],[22.902,91.454]],"Gaibandha":[[25.343,89.47],[25.053,89.642],[25.099,89.255],[25.634,89.542],[25.313,89.742],[25.13,89.456],[25.298,89.27],[25.496,89.685]],"Gazipur":[[24.093,90.425],[24.242,90.675],[24.031,90.161],[23.857,90.494],[24.328,90.453],[24.018,90.647],[24.217,90.272],[23.956,90.314]],"Gopalganj":[[23.107,89.908],[22.879,90.014],[23.348,89.967],[23.196,89.684],[23.069,90.12],[22.942,89.802],[23.31,89.802],[23.082,89.767]],"Habiganj":[[24.335,91.409],[24.677,91.655],[23.993,91.318],[24.659,91.331],[24.101,91.629],[24.299,91.163],[24.425,91.616],[24.497,91.202]],"Jamalpur":[[25.0,89.892],[24.588,89.793],[25.411,89.793],[24.805,90.159],[25.13,89.653],[24.848,89.681],[24.761,89.934],[25.216,89.878]],"Jashore":[[23.085,89.204],[22.955,88.863],[22.955,89.545],[23.331,88.971],[23.36,89.258],[22.824,89.168],[23.186,89.419],[23.128,88.989]],"Jhalokati":[[22.562,90.202],[22.348,90.056],[22.775,90.184],[22.652,90.367],[22.528,90.065],[22.427,90.166],[22.663,90.12],[22.674,90.248]],"Jhenaidah":[[23.495,89.036],[23.26,88.73],[23.661,89.36],[23.758,89.053],[23.329,89.241],[23.288,88.951],[23.523,89.224],[23.758,89.224]],"Joypurhat":[[25.063,89.1],[25.256,88.965],[24.86,88.992],[25.235,89.19],[25.085,89.271],[25.085,88.938],[24.956,89.181],[25.192,89.073]],"Khagrachhari":[[23.211,91.947],[22.715,91.888],[23.708,91.982],[22.976,91.724],[22.95,92.099],[23.447,92.134],[23.421,91.876],[23.159,92.146]],"Khulna":[[22.353,89.493],[22.977,89.662],[21.729,89.39],[22.813,89.26],[22.058,89.299],[22.682,89.545],[22.517,89.26],[22.09,89.571]],"Kishoreganj":[[24.337,90.915],[24.628,91.188],[24.49,90.591],[24.322,91.222],[24.046,91.0],[24.597,90.898],[24.245,90.676],[24.459,91.068]],"Kurigram":[[25.805,89.669],[25.394,89.778],[26.217,89.637],[25.979,89.865],[26.0,89.495],[25.632,89.876],[25.567,89.582],[25.805,89.462]],"Kushtia":[[23.943,89.028],[24.181,88.743],[23.78,89.33],[23.704,89.045],[23.955,88.777],[23.968,89.229],[24.119,88.944],[23.83,88.894]],"Lakshmipur":[[22.835,90.831],[22.514,90.961],[23.157,90.896],[23.039,90.672],[22.971,90.989],[22.7,91.008],[23.005,90.831],[22.683,90.849]],"Lalmonirhat":[[26.122,89.221],[25.868,89.554],[26.443,88.954],[25.885,89.304],[26.24,89.037],[26.105,89.421],[25.97,89.137],[26.376,89.087]],"Madaripur":[[23.231,90.145],[22.991,90.323],[23.485,90.197],[23.124,89.947],[23.031,90.124],[23.151,90.281],[23.365,90.093],[23.351,90.239]],"Magura":[[23.469,89.445],[23.3,89.635],[23.374,89.254],[23.671,89.384],[23.268,89.434],[23.459,89.605],[23.512,89.304],[23.363,89.515]],"Manikganj":[[23.835,89.97],[23.996,89.698],[23.725,90.241],[23.645,89.998],[24.026,89.97],[23.805,89.784],[23.866,90.127],[23.946,89.841]],"Moulvibazar":[[24.486,91.949],[24.819,92.261],[24.207,91.636],[24.591,91.619],[24.154,91.914],[24.539,92.226],[24.696,92.053],[24.399,91.74]],"Meherpur":[[23.788,88.72],[23.61,88.589],[23.967,88.802],[23.779,88.564],[23.835,88.852],[23.666,88.696],[23.901,88.704],[23.864,88.613]],"Munshiganj":[[23.527,90.435],[23.497,90.697],[23.512,90.172],[23.667,90.296],[23.387,90.531],[23.593,90.573],[23.453,90.31],[23.409,90.421]],"Mymensingh":[[24.723,90.449],[24.247,90.579],[25.175,90.262],[24.58,90.803],[24.389,90.244],[24.77,90.094],[25.056,90.598],[24.937,90.318]],"Naogaon":[[24.874,88.767],[24.55,89.093],[25.18,88.46],[24.772,88.421],[25.197,88.863],[24.635,88.652],[24.976,88.997],[24.669,88.882]],"Narail":[[23.132,89.592],[22.951,89.796],[23.085,89.389],[23.295,89.485],[23.18,89.764],[22.96,89.614],[23.285,89.646],[23.056,89.71]],"Narayanganj":[[23.715,90.585],[23.552,90.445],[23.887,90.523],[23.788,90.733],[23.543,90.577],[23.679,90.46],[23.67,90.702],[23.86,90.64]],"Narsingdi":[[24.007,90.773],[24.239,90.688],[23.799,90.656],[24.032,90.975],[23.873,90.89],[24.142,90.858],[23.958,90.624],[24.093,90.667]],"Natore":[[24.393,89.094],[24.114,88.872],[24.614,89.304],[24.526,88.884],[24.173,89.156],[24.349,89.317],[24.32,88.859],[24.599,89.107]],"Chapainawabganj":[[24.691,88.26],[24.925,88.487],[24.952,88.185],[24.43,88.31],[24.664,88.021],[24.678,88.499],[24.526,88.147],[24.842,88.336]],"Netrokona":[[24.887,90.867],[24.653,91.223],[25.027,90.511],[25.182,90.774],[24.591,90.811],[24.809,90.624],[24.856,91.111],[25.089,90.961]],"Nilphamari":[[26.021,88.938],[26.296,88.766],[25.746,88.898],[26.238,89.01],[25.861,89.091],[25.934,88.755],[26.107,88.786],[26.078,89.091]],"Noakhali":[[22.578,91.155],[23.106,90.954],[22.051,90.981],[22.884,91.343],[22.8,90.913],[22.273,91.182],[22.412,90.981],[22.939,91.115]],"Pabna":[[24.081,89.365],[23.835,89.714],[24.149,89.015],[24.34,89.328],[24.081,89.622],[23.849,89.457],[23.958,89.163],[24.19,89.199]],"Panchagarh":[[26.321,88.56],[26.023,88.738],[26.619,88.405],[26.195,88.333],[26.227,88.786],[26.148,88.607],[26.478,88.5],[26.478,88.345]],"Patuakhali":[[22.181,90.373],[21.831,90.097],[22.572,90.561],[21.831,90.518],[22.469,90.271],[22.304,90.648],[22.057,90.576],[22.263,90.155]],"Pirojpur":[[22.515,90.023],[22.176,89.899],[22.853,89.949],[22.746,90.18],[22.319,90.048],[22.657,89.899],[22.408,89.883],[22.675,90.048]],"Rajbari":[[23.735,89.582],[23.77,89.312],[23.718,89.851],[23.595,89.709],[23.595,89.482],[23.823,89.723],[23.841,89.454],[23.709,89.426]],"Rajshahi":[[24.416,88.627],[24.128,88.863],[24.582,88.947],[24.567,88.308],[24.703,88.56],[24.37,88.863],[24.385,88.409],[24.613,88.745]],"Rangamati":[[22.796,92.28],[21.899,92.617],[23.693,92.121],[23.268,92.386],[22.371,92.51],[22.513,91.979],[23.362,92.067],[23.079,92.156]],"Rangpur":[[25.633,89.233],[25.95,89.112],[25.316,89.339],[25.7,88.946],[25.633,89.521],[25.85,89.324],[25.433,89.157],[25.499,89.385]],"Satkhira":[[22.3,89.128],[22.914,88.907],[21.685,89.29],[22.72,89.325],[21.912,89.035],[22.591,88.965],[21.976,89.313],[22.494,89.255]],"Shariatpur":[[23.228,90.414],[23.418,90.24],[23.015,90.482],[23.351,90.579],[23.172,90.579],[23.396,90.414],[23.25,90.25],[23.082,90.346]],"Sherpur":[[25.092,90.092],[25.283,89.933],[24.892,90.23],[24.966,89.912],[25.082,90.294],[24.923,90.071],[25.124,89.901],[25.209,90.199]],"Sirajganj":[[24.399,89.536],[24.033,89.782],[24.765,89.767],[24.437,89.262],[24.148,89.551],[24.283,89.767],[24.649,89.565],[24.514,89.738]],"Sunamganj":[[24.888,91.331],[25.128,91.715],[25.175,90.988],[24.713,91.654],[24.585,91.21],[24.888,91.029],[25.175,91.291],[24.936,91.574]],"Sylhet":[[24.89,92.064],[24.638,91.653],[25.143,91.718],[24.935,92.475],[25.172,92.021],[24.875,91.783],[24.653,91.956],[25.068,92.259]],"Tangail":[[24.376,90.017],[23.984,89.777],[24.767,90.088],[24.046,90.145],[24.52,89.748],[24.273,90.287],[24.252,89.791],[24.52,90.187]],"Thakurgaon":[[25.936,88.366],[26.11,88.632],[26.151,88.184],[25.815,88.114],[25.681,88.422],[26.191,88.408],[25.976,88.184],[25.963,88.534]],"Koshi":[[27.23,87.179],[26.48,88.099],[27.848,88.15],[28.069,86.616],[26.877,86.258],[26.392,87.281],[27.186,87.895],[27.804,87.486]],"Madhesh":[[26.943,85.749],[27.411,84.547],[26.553,86.951],[26.865,85.053],[26.631,86.319],[27.359,85.053],[27.099,85.37],[27.047,84.674]],"Bagmati":[[27.653,85.246],[27.946,86.506],[27.469,83.985],[26.956,86.241],[28.35,85.71],[27.873,84.582],[27.543,85.909],[28.313,85.047]],"Gandaki":[[28.385,84.038],[28.621,85.14],[28.527,82.935],[29.284,83.805],[27.485,83.921],[27.817,84.734],[28.148,83.457],[28.763,83.515]],"Lumbini":[[28.1,82.544],[27.369,83.88],[28.484,81.134],[28.1,83.435],[28.792,82.989],[27.984,81.727],[27.484,82.989],[27.869,83.954]],"Karnali":[[29.299,82.331],[30.39,81.453],[28.897,81.049],[29.012,83.613],[28.209,81.993],[29.586,83.073],[30.045,82.196],[29.357,81.588]],"Sudurpaschim":[[29.321,80.933],[29.876,81.764],[28.858,80.102],[28.441,81.065],[30.2,80.89],[29.737,80.409],[28.904,81.458],[28.811,80.671]],"Trashigang":[[27.208,91.759],[27.467,92.012],[27.412,91.47],[27.085,91.452],[27.194,92.049],[27.453,91.777],[26.976,91.633],[27.249,91.56]],"Trashiyangtse":[[27.652,91.542],[27.943,91.434],[27.362,91.602],[27.5,91.314],[27.897,91.638],[27.469,91.758],[27.744,91.386],[27.484,91.482]],"Mongar":[[27.209,91.238],[27.442,91.446],[27.373,90.976],[26.949,91.128],[27.428,91.197],[27.14,91.031],[27.25,91.432],[27.086,91.363]],"Lhuntse":[[27.736,91.162],[28.02,90.845],[27.967,91.496],[27.4,91.303],[28.037,91.197],[27.506,90.986],[27.807,90.933],[27.772,91.391]],"Bumthang":[[27.715,90.8],[27.393,91.068],[28.074,90.589],[27.393,90.73],[27.809,90.533],[27.979,90.829],[27.582,90.589],[27.601,90.997]],"Sarpang":[[26.9,90.275],[26.72,89.643],[26.787,90.907],[27.035,90.641],[26.742,89.976],[26.787,90.641],[27.091,90.408],[26.9,90.475]],"Trongsa":[[27.424,90.528],[27.044,90.492],[27.804,90.528],[27.324,90.757],[27.484,90.3],[27.244,90.396],[27.604,90.456],[27.224,90.588]],"Tsirang":[[26.986,90.175],[26.8,90.022],[27.152,90.336],[27.171,90.082],[26.927,90.056],[27.113,90.209],[26.839,90.141],[27.054,90.073]],"Dagana":[[27.009,89.854],[27.22,89.667],[26.773,89.941],[27.084,90.062],[26.823,89.766],[27.195,89.843],[27.046,89.689],[26.91,90.04]],"Wangdue Phodrang":[[27.579,90.1],[28.046,90.541],[27.284,89.659],[27.161,90.332],[27.653,90.471],[27.923,90.193],[27.137,89.984],[27.481,89.845]],"Punakha":[[27.694,89.921],[27.825,90.052],[27.527,89.892],[27.755,89.784],[27.615,90.044],[27.834,89.914],[27.624,89.806],[27.606,89.95]],"Thimphu":[[27.549,89.65],[27.958,89.467],[27.139,89.613],[27.7,89.442],[27.527,89.881],[27.743,89.771],[27.355,89.564],[27.398,89.747]],"Gasa":[[28.012,90.059],[28.226,90.581],[27.781,89.565],[28.161,89.675],[28.309,90.251],[27.93,90.389],[27.798,89.867],[28.276,89.95]],"Chukha":[[26.998,89.532],[26.788,89.765],[26.933,89.271],[27.247,89.586],[26.788,89.449],[27.129,89.353],[26.998,89.751],[26.854,89.614]],"Samtse":[[27.068,89.058],[26.859,89.348],[27.251,88.814],[26.833,89.104],[26.95,88.875],[27.042,89.256],[27.224,88.982],[27.107,88.875]],"Haa":[[27.318,89.173],[27.04,89.321],[27.596,89.089],[27.142,89.037],[27.405,88.974],[27.303,89.373],[27.493,89.268],[27.157,89.205]],"Paro":[[27.494,89.352],[27.136,89.373],[27.833,89.417],[27.333,89.548],[27.69,89.22],[27.565,89.537],[27.654,89.395],[27.315,89.384]],"Pemagatshel":[[26.999,91.347],[26.951,91.186],[27.046,91.509],[26.848,91.398],[27.149,91.39],[26.959,91.449],[26.92,91.288],[27.03,91.254]],"Samdrup Jongkhar":[[26.936,91.561],[26.788,91.031],[27.011,92.09],[26.871,91.839],[26.807,91.31],[27.131,91.867],[27.02,91.728],[26.807,91.672]],"Zhemgang":[[27.08,90.85],[26.871,91.155],[26.827,90.63],[27.124,90.546],[27.362,90.952],[26.827,90.901],[27.288,90.715],[27.184,91.036]],"Arunachal Pradesh":[[28.056,94.479],[27.564,91.693],[28.267,97.265],[29.321,95.799],[27.072,95.945],[27.002,93.306],[28.267,93.159],[29.251,94.626]],"Assam":[[26.054,92.858],[27.876,95.86],[25.479,89.857],[24.232,92.542],[27.396,94.122],[26.725,91.12],[26.629,89.857],[26.246,93.964]],"Manipur":[[24.762,93.858],[25.645,94.567],[24.112,93.015],[23.879,94.124],[24.855,94.612],[25.506,93.769],[24.762,93.193],[24.205,93.636]],"Meghalaya":[[25.574,91.308],[25.22,92.728],[25.302,89.889],[26.065,92.205],[25.983,90.486],[25.193,90.636],[25.193,91.981],[26.01,91.607]],"Mizoram":[[23.231,92.847],[22.006,92.611],[24.457,92.758],[23.876,93.377],[23.812,92.286],[22.522,93.112],[22.715,92.522],[23.876,92.817]],"Nagaland":[[26.117,94.285],[26.944,95.195],[25.245,93.566],[26.025,95.147],[25.474,94.668],[26.669,94.62],[25.888,93.71],[25.566,94.141]],"Tripura":[[23.733,91.741],[24.488,92.214],[22.979,91.563],[23.892,92.302],[23.614,91.179],[24.091,91.386],[24.21,91.829],[23.376,91.504]],"West Bengal":[[24.352,87.847],[26.647,89.773],[21.627,89.063],[22.201,86.732],[27.078,88.05],[23.205,88.962],[23.492,86.124],[25.643,88.455]]};
+var byName = {};
+DISTRICTS.forEach(function(d){ byName[d[0]] = {en:d[0],bn:d[1],division:d[2],lat:d[3],lon:d[4]}; });
+
+var map = L.map("map",{scrollWheelZoom:true}).setView([25.5,90.5],6);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap contributors"}).addTo(map);
+var geoLayer = null, markers = {};
+
+function popupHtml(d){
+  return "<b>"+d.en+"</b> · "+d.division+" Division<br>"+
+    "<span class='pop-temp'>"+d.temp.toFixed(1)+"°C</span> "+(WMO[d.code]||"")+"<br>"+
+    "Feels like: "+d.feels.toFixed(1)+"°C · Humidity: "+d.humidity+"%<br>"+
+    "Today max: "+d.tmax.toFixed(1)+"°C · min: "+d.tmin.toFixed(1)+"°C<br>"+
+    "Wind: "+d.wind.toFixed(1)+" km/h · Gusts: "+(d.gust!=null?d.gust.toFixed(1):"—")+" km/h<br>"+
+    "AQI (US): "+(d.aqi!=null?Math.round(d.aqi):"—")+" · PM2.5: "+(d.pm25!=null?Math.round(d.pm25)+" µg/m³":"—")+"<br>"+
+    "Rain (1h): "+(d.rain!=null?d.rain.toFixed(1):"—")+" mm · Cloud: "+(d.cloud!=null?Math.round(d.cloud):"—")+"% · Pressure: "+(d.pressure!=null?Math.round(d.pressure):"—")+" hPa";
+}
+function styleFeature(f){
+  var d = byName[f.properties.name];
+  return {color:"#ffffff",weight:1,fillColor:d&&mVal(d)!=null?tempColor(mVal(d)):"#cccccc",fillOpacity:0.9};
+}
+function drawMap(geo){
+  if(geoLayer) geoLayer.remove();
+  geoLayer = L.geoJSON(geo,{
+    style:styleFeature,
+    onEachFeature:function(f,layer){
+      var d = byName[f.properties.name];
+      if(!d) return;
+      layer.bindPopup(function(){ return popupHtml(d); });
+      if(mVal(d)!=null) layer.bindTooltip(mVal(d).toFixed(METRICS[metric].dec),{permanent:true,direction:"center",className:"temp-label"});
+      layer.on("mouseover",function(){ layer.setStyle({weight:2.5,color:"#043d2c"}); });
+      layer.on("mouseout",function(){ geoLayer.resetStyle(layer); });
+      markers[d.en]=layer;
+    }
+  }).addTo(map);
+  map.fitBounds(geoLayer.getBounds(),{padding:[8,8]});
+}
+var geoData=null;
+fetch("regions.geojson").then(function(r){return r.json();}).then(function(g){
+  geoData=g; drawMap(g);
+}).catch(function(){ document.getElementById("status").textContent="Map boundaries failed to load, but the temperature list is below."; });
+
+function fmt(t){ return t.toFixed(1)+"°C"; }
+function render(){
+  var list = DISTRICTS.map(function(d){return byName[d[0]];}).filter(function(d){return d.temp!=null;});
+  if(!list.length) return;
+  var avg = list.reduce(function(s,d){return s+d.temp;},0)/list.length;
+  var hot = list.reduce(function(a,d){return d.temp>a.temp?d:a;});
+  var cold = list.reduce(function(a,d){return d.temp<a.temp?d:a;});
+  document.getElementById("avg").textContent = fmt(avg);
+  document.getElementById("hot").textContent = fmt(hot.temp);
+  document.getElementById("hotName").textContent = hot.en;
+  document.getElementById("cold").textContent = fmt(cold.temp);
+  document.getElementById("coldName").textContent = cold.en;
+  var q = document.getElementById("search").value.trim().toLowerCase();
+  var div = document.getElementById("division").value;
+  var sort = document.getElementById("sort").value;
+  var view = list.filter(function(d){
+    return (!div||d.division===div) && (!q||d.en.toLowerCase().indexOf(q)>-1||d.bn.indexOf(q)>-1);
+  });
+  view.sort(function(a,b){
+    if(sort==="cold") return a.temp-b.temp;
+    if(sort==="name") return a.en.localeCompare(b.en);
+    return b.temp-a.temp;
+  });
+  document.getElementById("grid").innerHTML = view.map(function(d){
+    return "<article class='card' data-en='"+d.en+"'>"+
+      "<div class='name'><span class='dot' style='background:"+tempColor(d.temp)+"'></span>"+d.en+"</div>"+
+      "<div class='en'>"+d.division+" Division</div>"+
+      "<div class='temp'>"+fmt(d.temp)+"</div>"+
+      "<div class='meta'>"+(WMO[d.code]||"")+" · Feels "+fmt(d.feels)+"<br>"+
+      "Max "+fmt(d.tmax)+" · Min "+fmt(d.tmin)+"<br>"+
+      "Humidity "+d.humidity+"% · Wind "+d.wind.toFixed(1)+" km/h</div></article>";
+  }).join("");
+  document.getElementById("status").textContent = "Showing "+view.length+" of 99 regions";
+  Array.prototype.forEach.call(document.querySelectorAll(".card"),function(c){
+    c.addEventListener("click",function(){
+      var d = byName[c.getAttribute("data-en")];
+      map.flyTo([d.lat,d.lon],9);
+      if(markers[d.en]) markers[d.en].openPopup();
+      document.getElementById("map").scrollIntoView({behavior:"smooth"});
+    });
+  });
+}
+function updateScale(){
+  var vals = DISTRICTS.map(function(x){return mVal(byName[x[0]]);}).filter(function(v){return v!=null;});
+  if(!vals.length) return;
+  var lo=Math.min.apply(null,vals), hi=Math.max.apply(null,vals), pad=(hi-lo)*0.05||1;
+  scaleMin=lo-pad; scaleMax=hi+pad;
+  document.getElementById("legendMin").textContent = "Low "+lo.toFixed(METRICS[metric].dec)+METRICS[metric].unit;
+  document.getElementById("legendMax").textContent = "High "+hi.toFixed(METRICS[metric].dec)+METRICS[metric].unit;
+}
+function fetchBatches(base, flat, extra){
+  var batches=[];
+  for(var i=0;i<flat.length;i+=128) batches.push(flat.slice(i,i+128));
+  return Promise.all(batches.map(function(b){
+    var lat=b.map(function(p){return p.lat;}).join(",");
+    var lon=b.map(function(p){return p.lon;}).join(",");
+    return fetch(base+"?latitude="+lat+"&longitude="+lon+extra)
+      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(rows){ if(!Array.isArray(rows)) rows=[rows]; return rows; });
+  })).then(function(parts){
+    var rows=[]; parts.forEach(function(p){ rows=rows.concat(p); }); return rows;
+  });
+}
+function avg(vals){
+  var v=vals.filter(function(x){return x!=null && !isNaN(x);});
+  return v.length? v.reduce(function(s,x){return s+x;},0)/v.length : null;
+}
+function load(){
+  document.getElementById("status").textContent="তাপমাত্রা Loading…";
+  var flat=[];
+  DISTRICTS.forEach(function(d){
+    (POINTS[d[0]]||[[d[3],d[4]]]).forEach(function(p){ flat.push({name:d[0],lat:p[0],lon:p[1]}); });
+  });
+  fetchBatches("https://api.open-meteo.com/v1/forecast", flat,
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,precipitation,cloud_cover,pressure_msl"+
+    "&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FDhaka&forecast_days=1"
+  ).then(function(rows){
+    var groups={};
+    rows.forEach(function(row,i){
+      var n=flat[i].name; (groups[n]=groups[n]||[]).push(row);
+    });
+    Object.keys(groups).forEach(function(n){
+      var g=groups[n], d=byName[n];
+      d.temp=avg(g.map(function(r){return r.current.temperature_2m;}));
+      d.feels=avg(g.map(function(r){return r.current.apparent_temperature;}));
+      d.humidity=Math.round(avg(g.map(function(r){return r.current.relative_humidity_2m;})));
+      d.code=g[0].current.weather_code;
+      d.wind=avg(g.map(function(r){return r.current.wind_speed_10m;}));
+      d.gust=avg(g.map(function(r){return r.current.wind_gusts_10m;}));
+      d.rain=avg(g.map(function(r){return r.current.precipitation;}));
+      d.cloud=Math.round(avg(g.map(function(r){return r.current.cloud_cover;})));
+      d.pressure=avg(g.map(function(r){return r.current.pressure_msl;}));
+      d.tmax=avg(g.map(function(r){return r.daily.temperature_2m_max[0];}));
+      d.tmin=avg(g.map(function(r){return r.daily.temperature_2m_min[0];}));
+    });
+    updateScale();
+    var t = rows[0].current.time.replace("T"," ");
+    document.getElementById("updated").textContent = t;
+    if(geoData) drawMap(geoData);
+    render();
+    fetchBatches("https://air-quality-api.open-meteo.com/v1/air-quality", flat,
+      "&current=us_aqi,pm2_5&timezone=Asia%2FDhaka"
+    ).then(function(aq){
+      var ag={};
+      aq.forEach(function(row,i){ var n=flat[i].name; (ag[n]=ag[n]||[]).push(row); });
+      Object.keys(ag).forEach(function(n){
+        var d=byName[n];
+        d.aqi=avg(ag[n].map(function(r){return r.current?r.current.us_aqi:null;}));
+        if(d.aqi!=null) d.aqi=Math.round(d.aqi);
+        d.pm25=avg(ag[n].map(function(r){return r.current?r.current.pm2_5:null;}));
+      });
+      updateScale(); if(geoData) drawMap(geoData);
+    }).catch(function(){});
+  }).catch(function(){
+    document.getElementById("status").textContent="Temperature failed to load. Check your connection and refresh.";
+  });
+}
+var layersEl=document.getElementById("layers");
+Object.keys(METRICS).forEach(function(k){
+  var lab=document.createElement("label");
+  lab.innerHTML="<input type='radio' name='layer' value='"+k+"'"+(k===metric?" checked":"")+"> "+METRICS[k].label;
+  layersEl.appendChild(lab);
+});
+layersEl.addEventListener("change",function(e){
+  metric=e.target.value; updateScale(); if(geoData) drawMap(geoData);
+});
+var divSel=document.getElementById("division");
+Object.keys(DIV_BN).forEach(function(k){
+  var o=document.createElement("option"); o.value=k; o.textContent=k; divSel.appendChild(o);
+});
+["search","division","sort"].forEach(function(id){
+  document.getElementById(id).addEventListener("input",render);
+});
+document.getElementById("refresh").addEventListener("click",load);
+load();
+setInterval(load,15*60*1000);
+</script>
+</body>
+</html>
